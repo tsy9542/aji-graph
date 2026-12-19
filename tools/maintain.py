@@ -80,7 +80,7 @@ def collector(args, work):
 
 def region_keys(scope):
     if scope == "tw":
-        return {"Taiwan", "Tourism", "Overture"}
+        return {"Taiwan", "Tourism", "Overture", "Registry"}
     keys = set()
     for line in (TOOLS / "world/regions.tsv").read_text(encoding="utf-8").splitlines():
         key, country, *_ = line.split("\t")
@@ -95,7 +95,7 @@ def preflight(scope, local):
         folder = pbf.parent / "overture"
         if folder.is_symlink():
             raise ValueError("離線模式不接受 overture 符號連結")
-        required = [pbf, pbf.parent / "Restaurant-json.zip", folder / "manifest.json"]
+        required = [pbf, pbf.parent / "Restaurant-json.zip", folder / "manifest.json", pbf.parent / "BGMOPEN1.zip"]
     else:
         required = [local / (key + ".osm.pbf") for key in sorted(region_keys(scope))]
     for path in required:
@@ -110,7 +110,7 @@ def extract(args, work):
     if scope == "tw":
         local = raw / "Taiwan.osm.pbf" if raw.is_dir() else raw
         flags = ["--pbf", local, "--tourism", local.parent / "Restaurant-json.zip",
-                 "--overture", local.parent / "overture"] if args.raw else []
+                 "--registry", local.parent / "BGMOPEN1.zip", "--overture", local.parent / "overture"] if args.raw else []
         if args.hold:
             flags.extend(["--hold", args.hold.resolve(strict=True)])
         flags.extend(["--guide", args.previous.resolve(strict=True) / "guide.json"])
@@ -119,6 +119,7 @@ def extract(args, work):
             dict(read(incoming / "report.json"), key="Taiwan"),
             dict(read(incoming / "tourism.json"), key="Tourism"),
             read(incoming / "overture.json"),
+            read(incoming / "registry.json"),
         ]
         places = incoming / "places.json"
     else:
@@ -163,6 +164,9 @@ def source_manifest(scope, previous, records):
             if r["url"] != "https://stac.overturemaps.org/catalog.json":
                 raise ValueError("Overture 來源網址有誤")
             max_days = 45
+        elif scope == "tw" and r["key"] == "Registry":
+            if r["url"] != "https://eip.fia.gov.tw/data/BGMOPEN1.zip":
+                raise ValueError("稅籍來源網址有誤")
         elif scope == "tw" and r["key"] == "Tourism":
             if r["url"] != "https://media.taiwan.net.tw/XMLReleaseAll_public/v2.0/Zh_tw/Restaurant-json.zip":
                 raise ValueError("觀光署來源網址有誤")
@@ -228,6 +232,9 @@ def stage(args, work, output, previous):
     )
     catalog = scope + ".json"
     manifest = read(staged / catalog)
+    if scope == "tw":
+        manifest["registryDate"] = next(r["timestamp"][:10] for r in snapshots if r["key"] == "Registry")
+        (staged / catalog).write_text(json.dumps(manifest, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
     parts = [item["file"] for item in manifest["parts"]]
     if not parts or any(not re.fullmatch(scope + r"-[0-9]+\.bin", name) for name in parts):
         raise ValueError("區域分檔名稱有誤")
@@ -279,7 +286,7 @@ def main():
     p.add_argument("--scope", required=True, choices=["tw", "jp", "world"])
     p.add_argument("--out", type=Path, required=True, help="專案外的新目錄或空目錄")
     p.add_argument("--previous", type=Path, default=ROOT / "data", help="前一版公開資料")
-    p.add_argument("--raw", type=Path, help="只讀本機快照，台灣需要 PBF、Restaurant-json.zip 和 overture/manifest.json")
+    p.add_argument("--raw", type=Path, help="只讀本機快照，台灣需要 PBF、Restaurant-json.zip、BGMOPEN1.zip 和 overture/manifest.json")
     p.add_argument("--collector", type=Path, help="可信任的 aji-collector 執行檔")
     p.add_argument("--hold", type=Path, help="維護者停用清單")
     args = p.parse_args()

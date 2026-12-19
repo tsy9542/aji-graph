@@ -65,11 +65,11 @@ STAGE="$(mktemp -d)"
 "$PY" tools/maintain.py --scope world --collector "$BIN" --out "$STAGE/world"
 ```
 
-不帶 `--raw` 會重新從 [Geofabrik](https://download.geofabrik.de/) 或 [BBBike](https://download.bbbike.org/osm/bbbike/) 下載該區的完整來源檔，只接受指定的 HTTPS 主機。台灣另由[觀光署](taiwan/TOURISM.md)下載餐飲 ZIP，並依 [Overture 月版清單](taiwan/OVERTURE.md)擷取與台灣相交的餐飲點位。`taiwan/combined.py` 使用同一份台灣區域檔查行政界、店家與雙語路網，三個來源都成功後才產生完整候選名單。交叉比對發現的停用爭議列為暫停顯示。與人工選店衝突時停止該批、交由維護者查證。每次使用獨立的暫存目錄。網路中斷、原始檔不完整或新舊版本衝突時，會停止該批發布。
+不帶 `--raw` 會重新從 [Geofabrik](https://download.geofabrik.de/) 或 [BBBike](https://download.bbbike.org/osm/bbbike/) 下載該區的完整來源檔，只接受指定的 HTTPS 主機。台灣另由[觀光署](taiwan/TOURISM.md)下載餐飲 ZIP、從[財政部](taiwan/REGISTRY.md)取得稅籍 ZIP，並依 [Overture 月版清單](taiwan/OVERTURE.md)擷取與台灣相交的餐飲點位。`taiwan/combined.py` 使用同一份台灣區域檔查行政界、店家與雙語路網，四個來源都成功後才產生完整候選名單。交叉比對發現的停用爭議列為暫停顯示。與人工選店衝突時停止該批、交由維護者查證。每次使用獨立的暫存目錄。網路中斷、原始檔不完整或新舊版本衝突時，會停止該批發布。
 
 | 區域 | 離線來源 | 最舊可接受的來源日期 |
 | --- | --- | --- |
-| `tw` | 同一資料夾的 `Taiwan.osm.pbf`、`Restaurant-json.zip` 和 `overture/` 目錄（含 `manifest.json` 及其稀疏分區檔） | OSM 與觀光署往前 7 天，Overture 月版往前 45 天，均以 UTC 為準 |
+| `tw` | 同一資料夾的 `Taiwan.osm.pbf`、`Restaurant-json.zip`、`BGMOPEN1.zip` 和 `overture/` 目錄（含 `manifest.json` 及其稀疏分區檔） | OSM、觀光署與稅籍往前 7 天，Overture 月版往前 45 天，均以 UTC 為準 |
 | `jp` | `world/regions.tsv` 中第二欄為 JP 的所有第一欄代號，各對應一份 `代號.osm.pbf` | UTC 今日往前 14 天 |
 | `world` | 同一清單中扣除 JP、TW 的所有代號及對應檔案 | UTC 今日往前 14 天 |
 
@@ -98,7 +98,7 @@ STAGE="$(mktemp -d)"
 - `removedClosed` 僅表示舊版紀錄被本次停用候選清單排除。未再入選的 `missing` 可能源於標籤變動、排序、配額或地址調整。日本與其他地區以完整新清單替代前版，沒有提供停用清單時無法從消失紀錄推論歇業。所有日期均為來源資料時間，不證明當下仍營業。
 - 每區有一份 `<scope>.json` 記錄欄位及各分檔大小、筆數與校驗值。另一份 `<scope>-sources.json` 保存該清單的 SHA-256、來源網址、快照時間戳、原始 PBF 或 ZIP 校驗值及 Overture 下載範圍的證據摘要。所有分檔先經 Rust 和 SQLite 讀回驗證。重跑相同版本只重新計算差異，不會為零差異更新查核日。
 - 以同一份前版提交為基準。如果遠端分支已前進，需先確定該區前版與工具未變更，否則以最新版本重跑。發布後再核對公開清單與分檔 SHA-256。如果分檔數減少，只有舊版清單明確列出且新版不再使用的同區檔案才是待清理候選。
-- 原始檔、SQLite、工具鏈、暫存檔、Git 憑證與人工停用名單均不得發布。保留 [CDLA 2.0 完整授權](../assets/CDLA-Permissive-2.0.txt)與 Overture Maps Foundation、Meta、觀光署的來源標示。公開資料保留 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) 與 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) 標示。此流程不讀取第三方評論或調整人工店家筆記。
+- 原始檔、SQLite、工具鏈、暫存檔、Git 憑證與人工停用名單均不得發布。保留 [CDLA 2.0 完整授權](../assets/CDLA-Permissive-2.0.txt)與 Overture Maps Foundation、Meta、財政部財政資訊中心、觀光署的來源標示。公開資料保留 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) 與 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) 標示。此流程不讀取第三方評論或調整人工店家筆記。
 
 ## 選店複核
 

@@ -2,7 +2,7 @@
 
 [Geofabrik 台灣區域檔](https://download.geofabrik.de/asia/taiwan.html)提供店家和行政界。資料 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)。含這些點位的衍生資料庫依 [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/) 發布。請保留來源與授權連結。此工具不收集評論平台的星等、文字或帳號。
 
-正式更新請從專案根目錄依[維護說明](../MAINTAIN.md)執行 `python tools/maintain.py --scope tw --out ../tw-publish`，同時查核 OSM、[觀光署餐飲來源](TOURISM.md)與 [Overture Maps](OVERTURE.md)。三方資料以 `combined.py` 交叉檢核後才匯入 Rust 與 SQLite。以下命令僅供獨立檢查 OSM。
+正式更新請從專案根目錄依[維護說明](../MAINTAIN.md)執行 `python tools/maintain.py --scope tw --out ../tw-publish`，同時查核 OSM、[觀光署餐飲來源](TOURISM.md)、[Overture Maps](OVERTURE.md) 和[財政部稅籍](REGISTRY.md)。四方資料以 `combined.py` 交叉檢核後才匯入 Rust 與 SQLite。以下命令僅供獨立檢查 OSM。
 
 ## 如何重建
 

@@ -15,6 +15,7 @@
 - 只在 `tsy9542/aji-graph` 發布味旅程式和資料。個人網站與本專案有各自的提交紀錄，GitHub Pages 的預設網域仍為同源。資料更新排程不需要作品集的檔案或寫入權限。
 - [Overture Maps](tools/taiwan/OVERTURE.md) 月版限官方 STAC 目錄和限定的 Amazon S3 HTTPS 路徑。拒絕轉址，檢查來源欄位與授權、區間、回應大小、檔案尾端、列群、版本與摘要，重新檢驗後才交付。稀疏快照只能在維護環境中使用。只從已知供應商下載，保持 PyArrow 等解碼器更新。避免用私有網路權限、資料庫密碼或 GitHub 寫入憑證執行下載和解析。
 - Overture 批次不發布評論、帳號、商家信箱、手機或外部相片連結。網站只使用固定來源說明頁，匯出市話及可公開的店址。區域查詢與中文街名比對不呼叫遠端地理編碼服務。
+- [財政部稅籍](tools/taiwan/REGISTRY.md)限固定官方網址與單一 CSV。只在維護端記憶體核對地圖上已有的公開店面、店名和主業，禁止將原檔、稅籍識別碼及不相干的登記地址放進發布資料。
 - 台灣觀光署檔案限固定 HTTPS 端點，禁止轉址。下載最多 8 MB，僅讀 ZIP 中唯一的 `RestaurantList.json`，解壓上限 32 MB，不解出任何檔案。核對機關、日期、格式、筆數、識別碼、行政界與既有名單。只發布必要欄位及固定的資料集網址，未匯入任意商家連結。
 
 - [Rust 來源](collector/src/osm.rs) 限固定 HTTPS 端點、數值範圍、區域大小、速率及逾時。不接受使用者自訂的擷取網址，不追蹤第三方連結。[區域建置](tools/maintain.py) 只應使用受信任的維護端區域清單與資料供應商。不執行遠端程式。對應 [OWASP 伺服器端請求偽造防護](https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html)。

@@ -14,7 +14,9 @@ const json = name => JSON.parse(file(name + '.json'))
 const hash = bytes => createHash('sha256').update(bytes).digest('hex')
 const scopes = ['tw','jp','world']
 const fields = 'id name lat lon country city district street kind cuisine address hours phone web tags source checked edited'.split(' ')
+const registryPage = 'https://data.gov.tw/dataset/9400'
 const twArchives = {
+  Registry:'https://eip.fia.gov.tw/data/BGMOPEN1.zip',
   Taiwan:'https://download.geofabrik.de/asia/taiwan-latest.osm.pbf',
   Tourism:'https://media.taiwan.net.tw/XMLReleaseAll_public/v2.0/Zh_tw/Restaurant-json.zip',
   Overture:'https://stac.overturemaps.org/catalog.json'
@@ -156,7 +158,7 @@ test('逐筆檢查來源、去重、行政區或搜尋半徑、營業時段缺�
       if (tourism || overture) {
         assert.equal(scope,'tw',id)
         assert.equal(country,'TW',id)
-        assert.equal(p.source,overture ? overturePage : tourismPage,id)
+        assert.equal(p.source,overture ? (p.phone ? overturePage : registryPage) : tourismPage,id)
       } else {
         assert.match(id,osmId)
         assert.equal(p.source,'https://www.openstreetmap.org/'+id)
@@ -192,7 +194,7 @@ test('逐筆檢查來源、去重、行政區或搜尋半徑、營業時段缺�
         assert.ok(p.district.trim() && km<=250.01,id)
         if (overture) {
           assert.ok(age<=120,id)
-          assert.ok(p.address.trim() && p.phone.trim(),id)
+          assert.ok(p.address.trim() && (p.source===registryPage ? p.phone==='' : p.phone.trim()),id)
           assert.equal(p.hours,'',id)
         } else if (tourism) {
           assert.ok(age<=730,id)
@@ -224,6 +226,9 @@ test('逐筆檢查來源、去重、行政區或搜尋半徑、營業時段缺�
       assert.ok(bySource.Tourism>0 && bySource.OpenStreetMap>0 && bySource.Overture>0,'台灣缺少一類資料來源')
       assert.equal(byObject.tourism,bySource.Tourism)
       assert.equal(byObject.overture,bySource.Overture)
+      assert.equal(m.registryDate, sourceDays.get('Registry'))
+      assert.equal(summary.registryMatches, rows.filter(p=>p.source===registryPage).length)
+      assert.ok(summary.registryMatches>0)
       const held=new Set(json('hold')),states=json('status')
       const shown=[...rows,...guide].filter(p=>p.country==='TW'&&!held.has(p.id)&&
         !['temporary','closed','moved'].includes(states[p.id]?.state))
@@ -292,7 +297,7 @@ test('Overture 僅收台灣有效識別碼、完整聯絡資料及月版前 0 �
   for (const patch of [
     {country:'JP'}, {id:[sample.id]}, {id:sample.id.slice(0,-1)}, {id:sample.id.replace('abc','ABC')},
     {id:sample.id.replace('-1234-','-12345-')}, {id:'node/123'}, {id:'tw-tour-a123456789-000001'},
-    {source:tourismPage}, {source:twArchives.Overture}, {source:overturePage+'?store=1'},
+    {source:tourismPage}, {source:registryPage}, {source:twArchives.Overture}, {source:overturePage+'?store=1'},
     {web:'https://example.org'}, {hours:'24/7'}, {address:''}, {district:''}, {phone:''},
     {district:'  '}, {address:'　'}, {address:['永康街']}, {phone:' '}, {phone:'---'}, {phone:123456},
     {phone:'02-2345-6789\n'}, {name:' '}, {tags:['']}, {tags:['<test>']},

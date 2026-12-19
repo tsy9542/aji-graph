@@ -119,7 +119,8 @@ function signal(label, source) {
 // 從店名只取「有出現在字面上」的特定食物詞，不推斷評價、實際菜單或店家是否仍營業。
 const profiles = new Map()
 export const isTourism=p=>p.source==='https://data.gov.tw/dataset/7779'
-export const isOverture=p=>p.source==='https://docs.overturemaps.org/guides/places/'
+export const isRegistry=p=>p.source==='https://data.gov.tw/dataset/9400'
+export const isOverture=p=>isRegistry(p)||p.source==='https://docs.overturemaps.org/guides/places/'
 const sharedSource=p=>isTourism(p)||isOverture(p)
 export function profile(v) {
   if (v.signals && Number.isFinite(v.totalWeight)) return v

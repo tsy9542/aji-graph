@@ -162,6 +162,7 @@ def gather(data, excluded):
         countries = Counter()
         providers = Counter()
         overture_dates = set()
+        matches = 0
         kept = 0
         for row in rows:
             ref = row["id"]
@@ -173,6 +174,7 @@ def gather(data, excluded):
                 providers[provider] += 1
                 if provider == "Overture":
                     overture_dates.add(row["checked"])
+                    matches += row["source"] == refresh.REGISTRY_DATASET
             else:
                 refresh.require("/" not in ref and not ref.startswith(("tw-tour-", "tw-ov-")),
                                 "guide uses a reserved catalog ID")
@@ -184,6 +186,11 @@ def gather(data, excluded):
         total = sum(dates.values())
         if scope != "guide":
             refresh.require(dict(providers) == summary["bySource"], f"wrong source counts for {scope}")
+            refresh.require(matches == summary.get("registryMatches", 0), "invalid registry match count")
+            if matches:
+                providers["Registry"] = matches
+                refresh.require({manifest.get("registryDate")} == {r[3][:10] for r in receipts if r[1] == "Registry"},
+                                "invalid registry date")
             for key in refresh.TW_ARCHIVES:
                 refresh.require((key in providers) == any(r[1] == key for r in receipts),
                                 f"{key} source receipt and records must agree")
@@ -217,6 +224,12 @@ def add_metadata(con, publications, parts, sources, centers):
         ("專案", "https://github.com/tsy9542/aji-graph"),
         ("網站", "https://tsy9542.github.io/aji-graph/"),
     ])
+    if any(r[1] == "Registry" for r in sources):
+        con.executemany("INSERT INTO about VALUES(?,?)", [
+            ("稅籍核對", "財政部財政資訊中心（2026）全國營業（稅籍）登記資料集 " + refresh.REGISTRY_DATASET),
+            ("稅籍授權", "政府資料開放授權條款－第1版 https://data.gov.tw/license"),
+            ("稅籍限制", "source 指向 9400 的 Overture 點位經店名、門牌與主業核對。僅供辨識店面，不代表現場營業。"),
+        ])
     if any(r[1] == "Tourism" for r in sources):
         con.executemany("INSERT INTO about VALUES(?,?)", [
             ("觀光署資料來源", "交通部觀光署「餐飲 - 觀光資訊資料庫」 " + refresh.TOURISM_DATASET),

@@ -1,4 +1,4 @@
-"""只從 Overture 的餐飲類別擷取在台灣有店面、固定電話與門牌的 Meta 點位。"""
+"""只從 Overture 的餐飲類別擷取在台灣有店面、核對證據與門牌的 Meta 點位。"""
 
 import datetime as dt
 import math
@@ -9,11 +9,23 @@ from collections import Counter, defaultdict
 import build as tw
 import restaurant as tour
 import source
+import registry
 
 SOURCE = "https://docs.overturemaps.org/guides/places/"
 MIN_CONFIDENCE = 0.85
 # 由政府資料補正門牌的精選店家。每月重建再核對其 GERS 位址與停用標記。
 GUIDE_GERS = {
+    "tw-dapu-jiaxiang": "14107abb-cf22-46be-a9eb-5a1b941b470a",
+    "tw-longci-182": "b2ad69a8-c39e-4e08-ac47-d17829ab9934",
+    "tw-haiduan-lidao": "c13b345c-5e01-4be5-8e79-b24d95f563e1",
+    "tw-daren-vuvu": "e5b04cf2-36e2-4353-858f-8f656ac8604c",
+    "tw-yanping-yeti": "b6629811-130c-4a2a-8726-823b57a69e9e",
+    "tw-laiyi-185": "22708d10-2d03-47cc-ae60-46ce7ac9ec21",
+    "tw-laiyi-nawa": "757a050b-2307-4fb1-9a32-4929716d00a3",
+    "tw-majia-mathariri": "0f10966c-e9c0-44c4-952a-bfb5f086e66a",
+    "tw-namaxia-bread": "ed9fd551-5b3a-4e61-a190-c657174dd5cb",
+    "tw-wanrong-shanglaya": "b58e0590-0c1d-4506-9a9b-29fa125a2b2d",
+    "tw-maolin-sisige": "d88fcbca-b83c-4b02-bb13-d3ae3abf09cf",
     "tw-laiyi-kongque": "bf429a9e-b91f-4fa5-ad04-acc6833bf3fa",
     "tw-zhuoxi-wengweng": "5c98854a-ee8f-47fb-96e5-e2582e0697aa",
 }
@@ -302,7 +314,7 @@ def address(raw, city, district, locality, region, roads, lat, lon):
     return street, city + district + raw
 
 
-def classify(row, region, day, roads=None):
+def classify(row, region, day, roads=None, tax=None):
     ref, raw, x, y, cat, hierarchy, c, _status, addr, locality, area, number, date = row
     if not region:
         return None, "boundary"
@@ -319,12 +331,13 @@ def classify(row, region, day, roads=None):
         return None, "unsuitable"
     if not date or not 0 <= (day - dt.date.fromisoformat(date[:10])).days <= 120:
         return None, "age"
-    if (
+    fixed = not (
         not number
         or not re.fullmatch(r"\+886[2-8]\d{7,8}", number)
         or number[4] not in LINES[city]
         or re.search(r"(\d)\1{5}$", number)
-    ):
+    )
+    if not fixed and (not tax or c < 0.90 or (number and not re.fullmatch(r"\+8869\d{8}", number))):
         return None, "non_fixed_or_invalid"
     kind = KINDS.get(cat)
     if not kind and "restaurant" in hierarchy and cat.endswith("restaurant"):
@@ -334,8 +347,20 @@ def classify(row, region, day, roads=None):
     where = address(addr, city, district, locality, area, roads, y, x)
     if not where:
         return None, "address"
-    phone = tw.tw_phone({"phone": number})
-    if not phone:
+    phone = tw.tw_phone({"phone": number}) if fixed else ""
+    if not fixed:
+        confirmed = where[1]
+        if EN_ROAD.search(addr):
+            # 英文門牌僅用唯一匹配的路網中文別名。不能略過巷弄或樓層。
+            number_match = re.match(r"(?i)^(?:no\.?\s*)?(\d+(?:[-之]\d+)?)號?\s*,", tour.plain(addr))
+            if not where[0] or not number_match or re.search(
+                r"(?i)\b(?:lane|ln|alley|aly|fl|floor|room|unit|suite|basement)\b|樓|巷|弄|\d+f\b", addr
+            ):
+                return None, "ambiguous_number"
+            confirmed = city + district + where[0] + number_match[1] + "號"
+        if not registry.matches(tax, name, confirmed, kind):
+            return None, "unconfirmed_registry"
+    if fixed and not phone:
         return None, "invalid_phone"
     street, full = where
     # 較低信心只接受近期更新、且能從獨立路網核對位置的門市。
@@ -369,14 +394,14 @@ def classify(row, region, day, roads=None):
         "tags": list(dict.fromkeys(tags))[:12],
         "hours": "",
         "phone": phone,
-        "source": SOURCE,
+        "source": SOURCE if fixed else registry.DATASET,
         "web": "",
         "checked": day.isoformat(),
         "edited": date[:10],
     }, None
 
 
-def excluded(row, hold):
+def excluded(row, hold, tax=None):
     ref, name, _x, _y, _cat, _hierarchy, c, status, addr, _, _, number, _date = row
     if "tw-ov-" + ref in hold:
         return "held"
@@ -388,7 +413,7 @@ def excluded(row, hold):
         return "suspended"
     if c is None or not math.isfinite(c) or not MIN_CONFIDENCE <= c <= 1:
         return "confidence"
-    if not addr or not number:
+    if not addr or (not number and not tax):
         return "no_contact_or_address"
     return ""
 
@@ -406,7 +431,7 @@ def address_key(p):
     return tour.key(re.sub(r"(?<=\d)[-之](?=\d)", "之", addr))
 
 
-def extract(files, receipt, areas, rows, existing, closed, guide, hold, feed, roads):
+def extract(files, receipt, areas, rows, existing, closed, guide, hold, feed, roads, tax=None):
     day = dt.date.fromisoformat(receipt["timestamp"][:10])
     index = tour.index_base(rows, existing, closed, guide, hold)
     suspended = set(hold) | set(closed)
@@ -459,7 +484,7 @@ def extract(files, receipt, areas, rows, existing, closed, guide, hold, feed, ro
         if not GERS.fullmatch(ref) or ref in seen:
             raise ValueError("GERS 格式或唯一性異常")
         seen.add(ref)
-        reason = excluded(row, suspended)
+        reason = excluded(row, suspended, tax)
         if ref in manual:
             g = manual[ref]
             if (
@@ -497,7 +522,7 @@ def extract(files, receipt, areas, rows, existing, closed, guide, hold, feed, ro
     doors = defaultdict(set)
     numbers = defaultdict(set)
     for row, region in zip(pending, regions, strict=True):
-        p, reason = classify(row, region, day, roads)
+        p, reason = classify(row, region, day, roads, tax)
         if reason:
             reasons[reason] += 1
             continue
@@ -508,7 +533,8 @@ def extract(files, receipt, areas, rows, existing, closed, guide, hold, feed, ro
         pt = (p["lat"], p["lon"])
         coords[pt].add(addr)
         doors[addr].add(tour.key(p["name"]))
-        numbers[p["phone"]].add(addr)
+        if p["phone"]:
+            numbers[p["phone"]].add(addr)
         candidates.append((-row[6], p["id"], p, addr, pt))
     del pending, regions
     places = []
@@ -516,7 +542,7 @@ def extract(files, receipt, areas, rows, existing, closed, guide, hold, feed, ro
         if addr in used:
             reasons["repeated_door"] += 1
             continue
-        if len(coords[pt]) > 1 or len(doors[addr]) > 1 or len(numbers[p["phone"]]) > 1:
+        if len(coords[pt]) > 1 or len(doors[addr]) > 1 or (p["phone"] and len(numbers[p["phone"]]) > 1):
             reasons["ambiguous_contact_or_location"] += 1
             continue
         tel = tour.telephone(p["phone"])
@@ -540,6 +566,7 @@ def extract(files, receipt, areas, rows, existing, closed, guide, hold, feed, ro
         "excluded": dict(sorted(reasons.items())),
         "total": len(places),
         "closedCandidates": len(removed),
+        "registryMatches": sum(p["source"] == registry.DATASET for p in places),
         "byCity": dict(sorted(Counter(p["city"] for p in places).items())),
         "districts": len({(p["city"], p["district"]) for p in places}),
         "counts": {

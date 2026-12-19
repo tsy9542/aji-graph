@@ -12,12 +12,13 @@ function utcDay(value){
 const text=value=>typeof value==='string'&&!/[<>\x00-\x1f\x7f-\x9f\u061c\u200e\u200f\u2028-\u202e\u2066-\u2069\ufeff]/u.test(value)
 const filled=value=>text(value)&&value.trim().length>0
 function overtureRecord(scope,p){
-  if(scope!=='tw'||p.country!=='TW'||p.source!=='https://docs.overturemaps.org/guides/places/'||
+  const matched=p.source==='https://data.gov.tw/dataset/9400'
+  if(scope!=='tw'||p.country!=='TW'||!matched&&p.source!=='https://docs.overturemaps.org/guides/places/'||
     typeof p.id!=='string'||!/^tw-ov-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(p.id))return false
   const age=utcDay(p.checked)-utcDay(p.edited)
   return age>=0&&age<=120&&p.web===''&&p.hours===''&&
     filled(p.name)&&filled(p.city)&&filled(p.district)&&filled(p.address)&&
-    text(p.phone)&&/\d/.test(p.phone)&&/^[+\d\s().-]+$/.test(p.phone)&&
+    (matched?p.phone==='':text(p.phone)&&/\d/.test(p.phone)&&/^[+\d\s().-]+$/.test(p.phone))&&
     text(p.street)&&text(p.cuisine)&&Array.isArray(p.tags)&&p.tags.length>0&&p.tags.every(filled)
 }
 export async function manifests(){

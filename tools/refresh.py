@@ -37,7 +37,8 @@ TOURISM_ARCHIVE = "https://media.taiwan.net.tw/XMLReleaseAll_public/v2.0/Zh_tw/R
 OVERTURE_ID = re.compile(r"tw-ov-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}")
 OVERTURE_DATASET = "https://docs.overturemaps.org/guides/places/"
 OVERTURE_ARCHIVE = "https://stac.overturemaps.org/catalog.json"
-TW_ARCHIVES = {"Tourism": TOURISM_ARCHIVE, "Overture": OVERTURE_ARCHIVE}
+REGISTRY_DATASET = "https://data.gov.tw/dataset/9400"
+TW_ARCHIVES = {"Registry": "https://eip.fia.gov.tw/data/BGMOPEN1.zip", "Tourism": TOURISM_ARCHIVE, "Overture": OVERTURE_ARCHIVE}
 OVERTURE_MAX_DAYS = 45
 UNSAFE = re.compile(r"[<>\x00-\x1f\x7f-\x9f\u061c\u200e\u200f\u2028-\u202e\u2066-\u2069\ufeff]")
 MAX_RAW = 6_900_000
@@ -131,10 +132,12 @@ def provider(row):
         require(0 <= age.days <= 730, f"old or future Tourism record at {ref}")
         return "Tourism"
     if OVERTURE_ID.fullmatch(ref):
-        require(row["country"] == "TW" and row["source"] == OVERTURE_DATASET,
+        tax = row["source"] == REGISTRY_DATASET
+        require(row["country"] == "TW" and (tax or row["source"] == OVERTURE_DATASET),
                 f"untrusted Overture source at {ref}")
-        require(row["hours"] == "" and all(
-            text(row.get(k)) and row[k].strip() for k in ("district", "address", "phone")),
+        require(row["hours"] == "" and text(row.get("phone"))
+                and (row["phone"] == "" if tax else bool(row["phone"].strip())) and all(
+            text(row.get(k)) and row[k].strip() for k in ("district", "address")),
             f"invalid Overture contact or hours at {ref}")
         require(text(row.get("checked")) and text(row.get("edited")) and row["edited"],
                 f"missing Overture dates at {ref}")
@@ -298,6 +301,7 @@ def audit(db, scope, previous, current, closed, hold):
         "removedClosed": removed_closed, "removedHeld": removed_hold,
         "missing": prior - common - removed_closed - removed_hold,
         "explicitClosed": len(closed), "held": len(hold - closed),
+        "registryMatches": sum(row["source"] == REGISTRY_DATASET for row in current),
         "unknownHours": sum(not row["hours"].strip() for row in current),
         "bySource": dict(db.execute("SELECT provider,count(*) FROM fresh GROUP BY provider ORDER BY provider")),
         "byObject": dict(db.execute("""
