@@ -69,6 +69,28 @@ SPECIALTY = {
 }
 CRAFT = {"bakery", "confectionery"}
 STALL = {"streetkitchen", "food_stall", "street_food"}
+# 只有店名直接點出熟食或糕點的商店、餐飲攤位才可能入選。
+# 不能因為紀念品店、雜貨店或外燴有營業時段，就視為可直接購買餐點。
+REVIEW_SHOP = {"gift", "grocery"}
+REVIEW_CRAFT = {"caterer"}
+REVIEW_WORDS = re.compile(
+    "餅|糕|糖|甜|麵包|烘焙|麻糬|豆花|蛋捲|蛋黃酥|巧克力|蜜餞|肉乾|肉脯|肉鬆|豆干|豆乾|"
+    "飯糰|便當|餐盒|熟食|茶葉蛋|水餃|鍋貼|小籠包|牛肉麵|鹽酥雞|鹹酥雞|滷味|雞排"
+)
+PREPARED_DISH = {
+    "curry",
+    "beef_noodle",
+    "beef_noodles",
+    "rice_ball",
+    "ramen",
+    "sushi",
+    "takoyaki",
+    "fried_chicken",
+    "bento",
+    "pizza",
+    "teppanyaki",
+    "gyoza",
+}
 
 
 def food_amenity(value):
@@ -87,6 +109,25 @@ def candidate(field, value):
     if field == "shop":
         return value in SHOP or value in SHOP_ALIASES or value in SPECIALTY
     return field == "craft" and value in CRAFT
+
+
+def special_candidate(tags):
+    if tags.get("shop") in REVIEW_SHOP or tags.get("craft") in REVIEW_CRAFT:
+        return any(
+            REVIEW_WORDS.search(tags.get(field, ""))
+            for field in (
+                "name",
+                "name:zh",
+                "name:zh-Hant",
+                "name:zh-TW",
+                "name:zh-Hant-TW",
+            )
+        )
+    return bool(
+        tags.get("cuisine") in PREPARED_DISH
+        and tags.get("opening_hours")
+        and not any(tags.get(k) for k in FIELDS)
+    )
 
 
 FIELDS = ("amenity", "shop", "craft")
@@ -146,7 +187,7 @@ def read_pbf(path):
     with path.open("rb") as f:
         digest = hashlib.file_digest(f, "sha256").hexdigest()
     districts, subareas = geography(path)
-    keys = ["admin_level"] + [
+    keys = ["admin_level", "cuisine"] + [
         prefix + field
         for prefix in ["", *(k + ":" for k in sorted(INACTIVE))]
         for field in FIELDS
@@ -179,6 +220,8 @@ def read_pbf(path):
                     shapes[item.orig_id()] = shape
             continue
         active = any(candidate(k, keys.get(k, "")) for k in FIELDS)
+        if not active:
+            active = special_candidate(keys)
         if not active and not any(
             k.partition(":")[0] in INACTIVE and candidate(k.rpartition(":")[2], v)
             for k, v in dict(keys).items()

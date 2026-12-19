@@ -34,6 +34,11 @@ IDENTIFIER = re.compile(r"(node|way|relation)/[1-9][0-9]{0,18}")
 TOURISM_ID = re.compile(r"tw-tour-[a-z0-9]{10}-[a-z0-9]{6}")
 TOURISM_DATASET = "https://data.gov.tw/dataset/7779"
 TOURISM_ARCHIVE = "https://media.taiwan.net.tw/XMLReleaseAll_public/v2.0/Zh_tw/Restaurant-json.zip"
+OVERTURE_ID = re.compile(r"tw-ov-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}")
+OVERTURE_DATASET = "https://docs.overturemaps.org/guides/places/"
+OVERTURE_ARCHIVE = "https://stac.overturemaps.org/catalog.json"
+TW_ARCHIVES = {"Tourism": TOURISM_ARCHIVE, "Overture": OVERTURE_ARCHIVE}
+OVERTURE_MAX_DAYS = 45
 UNSAFE = re.compile(r"[<>\x00-\x1f\x7f-\x9f\u061c\u200e\u200f\u2028-\u202e\u2066-\u2069\ufeff]")
 MAX_RAW = 6_900_000
 MAX_GZIP = 500 * 1024
@@ -125,15 +130,28 @@ def provider(row):
         age = date.fromisoformat(row["checked"]) - date.fromisoformat(row["edited"])
         require(0 <= age.days <= 730, f"old or future Tourism record at {ref}")
         return "Tourism"
+    if OVERTURE_ID.fullmatch(ref):
+        require(row["country"] == "TW" and row["source"] == OVERTURE_DATASET,
+                f"untrusted Overture source at {ref}")
+        require(row["hours"] == "" and all(
+            text(row.get(k)) and row[k].strip() for k in ("district", "address", "phone")),
+            f"invalid Overture contact or hours at {ref}")
+        require(text(row.get("checked")) and text(row.get("edited")) and row["edited"],
+                f"missing Overture dates at {ref}")
+        checked, edited = date.fromisoformat(row["checked"]), date.fromisoformat(row["edited"])
+        require(checked.isoformat() == row["checked"] and edited.isoformat() == row["edited"]
+                and 0 <= (checked - edited).days <= 120, f"old or future Overture record at {ref}")
+        return "Overture"
     raise ValueError("unsupported source identifier")
 
 
-def excludes(path, *, allow_tourism=False):
+def excludes(path, *, allow_tw=False):
     if not path:
         return set()
     ids = read(path, 32 * 1024 * 1024)
     require(isinstance(ids, list) and all(
-        isinstance(i, str) and (IDENTIFIER.fullmatch(i) or allow_tourism and TOURISM_ID.fullmatch(i))
+        isinstance(i, str) and (IDENTIFIER.fullmatch(i) or
+                                allow_tw and (TOURISM_ID.fullmatch(i) or OVERTURE_ID.fullmatch(i)))
         for i in ids), "unexpected exclusion identifier")
     require(len(ids) == len(set(ids)), "duplicate excluded identifier")
     return set(ids)
@@ -142,7 +160,7 @@ def excludes(path, *, allow_tourism=False):
 def validate(row, centers, today):
     ref = row["id"]
     require(set(FIELDS) - OPTIONAL <= row.keys() <= set(FIELDS), f"unexpected columns at {ref}")
-    provider(row)
+    source = provider(row)
     require(all(text(s) for key, s in row.items() if key not in {"tags", "lat", "lon"})
             and isinstance(row["tags"], list) and all(text(t) for t in row["tags"]),
             f"invalid text at {ref}")
@@ -156,7 +174,8 @@ def validate(row, centers, today):
     radius = math.hypot(lat - clat, delta_lon * math.cos(math.radians(clat))) * 111.2
     require(radius <= 250, f"coordinate too far from center at {ref}")
     checked = date.fromisoformat(row["checked"])
-    require(checked.isoformat() == row["checked"] and 0 <= (today - checked).days <= 30,
+    max_days = OVERTURE_MAX_DAYS if source == "Overture" else 30
+    require(checked.isoformat() == row["checked"] and 0 <= (today - checked).days <= max_days,
             f"stale or future source date at {ref}")
     if row.get("edited"):
         edited = date.fromisoformat(row["edited"])
@@ -243,6 +262,8 @@ def audit(db, scope, previous, current, closed, hold):
 
     prior = count("SELECT count(*) FROM old")
     require(len(current) >= prior * .8, "scope shrank by more than 20%")
+    require(count("SELECT count(DISTINCT checked) FROM fresh WHERE provider='Overture'") <= 1,
+            "mixed Overture release dates")
     # Growth from a new source must never conceal a damaged or stale existing feed.
     for key, n, updated, first, last in db.execute("""
         WITH a AS (SELECT provider,count(*) n,min(checked) stamp FROM old GROUP BY provider),
@@ -279,8 +300,11 @@ def audit(db, scope, previous, current, closed, hold):
         "explicitClosed": len(closed), "held": len(hold - closed),
         "unknownHours": sum(not row["hours"].strip() for row in current),
         "bySource": dict(db.execute("SELECT provider,count(*) FROM fresh GROUP BY provider ORDER BY provider")),
-        "byObject": dict(sorted(Counter(r["id"].split("/")[0] if IDENTIFIER.fullmatch(r["id"])
-                                        else "tourism" for r in current).items())),
+        "byObject": dict(db.execute("""
+            SELECT CASE WHEN provider='OpenStreetMap' THEN substr(id,1,instr(id,'/')-1)
+                        ELSE lower(provider) END AS kind, count(*)
+            FROM fresh GROUP BY kind ORDER BY kind
+        """)),
         "byCountry": dict(sorted(Counter(r["country"] for r in current).items())),
         "byDate": dict(sorted(Counter(r["checked"] for r in current).items())),
     }
@@ -296,11 +320,7 @@ def run_collector(program, work, places):
         if job.returncode:
             raise ValueError(job.stderr.decode("utf-8", "replace")[-800:])
 
-    batches = {"OpenStreetMap": [], "Tourism": []}
-    for row in places:
-        batches[provider(row)].append(row)
-    for source, operation in (("OpenStreetMap", "snapshot"), ("Tourism", "curated")):
-        rows = batches[source]
+    def store(operation, rows):
         index = 0
         while index < len(rows):
             end = min(index + 10_000, len(rows))
@@ -311,14 +331,44 @@ def run_collector(program, work, places):
             chunk.write_bytes(block)
             run(operation, db, chunk)
             index = end
-    with output.open("wb") as fd:
-        run("export", db, stdout=fd)
-    returned = read(output)
-    require(len(returned) == len(places), "collector changed record count")
-    ordered = sorted(places, key=lambda p: p["id"])
-    for original, restored in zip(ordered, returned, strict=True):
-        require(restored.keys() <= set(FIELDS) and values(original) == values(restored),
-                f"round-trip mismatch at {original['id']}")
+
+    def compare(originals, returned):
+        ordered = sorted(originals, key=lambda p: p["id"])
+        for original, restored in zip(ordered, returned, strict=True):
+            require(restored.keys() <= set(FIELDS) and values(original) == values(restored),
+                    f"round-trip mismatch at {original['id']}")
+
+    batches = {"OpenStreetMap": [], "Tourism": [], "Overture": []}
+    for row in places:
+        batches[provider(row)].append(row)
+    standard = batches["OpenStreetMap"] + batches["Tourism"]
+    if standard:
+        store("snapshot", batches["OpenStreetMap"])
+        store("curated", batches["Tourism"])
+        with output.open("wb") as fd:
+            run("export", db, stdout=fd)
+        compare(standard, read(output))
+
+    # Rust export has a fixed 30-day cutoff. Only the monthly Overture release
+    # has a 45-day window. Keep Rust validation and compare its stored JSON
+    # directly for this feed without changing any dates or other feeds' cutoff.
+    monthly = batches["Overture"]
+    if monthly:
+        today = datetime.now(timezone.utc).date()
+        stamps = {r["checked"] for r in monthly}
+        require(len(stamps) == 1, "mixed Overture release dates")
+        require(0 <= (today - date.fromisoformat(next(iter(stamps)))).days <= OVERTURE_MAX_DAYS,
+                "stale or future Overture release")
+        store("curated", monthly)
+        con = sqlite3.connect(db.as_uri() + "?mode=ro", uri=True)
+        try:
+            stored = con.execute("""
+                SELECT data FROM venue WHERE id GLOB 'tw-ov-*' AND region='curated' AND listed=1
+                AND NOT EXISTS (SELECT 1 FROM hold WHERE hold.id=venue.id) ORDER BY id
+            """)
+            compare(monthly, (json.loads(data) for (data,) in stored))
+        finally:
+            con.close()
     return db
 
 
@@ -358,10 +408,10 @@ def build(args):
     scope = args.scope
     today = datetime.now(timezone.utc).date()
     centers = centers_from(args.centers, scope)
-    closed = excludes(args.closed, allow_tourism=scope == "tw")
-    held = excludes(args.hold, allow_tourism=True)
+    closed = excludes(args.closed, allow_tw=scope == "tw")
+    held = excludes(args.hold, allow_tw=True)
     if scope != "tw":
-        held = {ref for ref in held if not TOURISM_ID.fullmatch(ref)}
+        held = {ref for ref in held if IDENTIFIER.fullmatch(ref)}
     omitted = closed | held
     ids, selected = set(), []
     inputs = read(args.places)

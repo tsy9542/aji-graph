@@ -119,11 +119,13 @@ function signal(label, source) {
 // 從店名只取「有出現在字面上」的特定食物詞，不推斷評價、實際菜單或店家是否仍營業。
 const profiles = new Map()
 export const isTourism=p=>p.source==='https://data.gov.tw/dataset/7779'
+export const isOverture=p=>p.source==='https://docs.overturemaps.org/guides/places/'
+const sharedSource=p=>isTourism(p)||isOverture(p)
 export function profile(v) {
   if (v.signals && Number.isFinite(v.totalWeight)) return v
   const hits = v.name && !/不賣|沒有|不含|不是|無售/.test(v.name)
     ? String(v.name).slice(0,160).normalize('NFKC').match(cue) : null
-  const tw = v.country==='TW' && (isTourism(v)||/^(?:node|way|relation)\//.test(v.id))
+  const tw = v.country==='TW' && (sharedSource(v)||/^(?:node|way|relation)\//.test(v.id))
   // 相同店型、來源標籤與字面線索共用唯讀的權重向量，避免每家連鎖分店重複配置。
   const key=JSON.stringify([v.kind,v.cuisine,v.tags,v.nameTags,tw,hits])
   const cached=profiles.get(key)
@@ -161,7 +163,7 @@ function buildProfile(v,hits,tw) {
     for (const raw of v.tags) {
       if (typeof raw==='string' && raw.length<=64) {
         const tag=canonical(raw.trim())
-        // 台灣開放街圖產生器也從名稱擷取字詞，不能把同一字詞再算成第二份證據。
+        // 台灣資料產生器也從名稱擷取字詞，不能把同一字詞再算成第二份證據。
         const byName=(tw||v.nameTags) && literal.includes(tag) && !coded.includes(tag)
         if (tag!==type) add(tag,byName ? 'name' : 'tag')
       }
@@ -316,7 +318,9 @@ function family(p) {
 // 同一個點有時同時有手動選店與 OSM 名稱。僅在相近位置、名稱與聯絡線索相符時合併。
 function sameShop(a,b,d) {
   if (d>.15) return false
-  if ((a.source && !isTourism(a) && a.source===b.source)||(a.geoSource && a.geoSource===b.source)||(b.geoSource && b.geoSource===a.source)) return true
+  // 觀光署與 Overture 共用整份資料集的說明頁，不能當成單店網址。
+  if ((a.source && (a.source===b.source||a.source===b.geoSource) && !sharedSource(a))||
+      (b.source && b.source===a.geoSource && !sharedSource(b))) return true
   const x=norm(a.name), y=norm(b.name)
   if (Math.min(x.length,y.length)<3 || !(x.includes(y)||y.includes(x))) return false
   const phone=a.phone && b.phone && a.phone.replace(/\D/g,'')===b.phone.replace(/\D/g,'')
@@ -413,7 +417,9 @@ export function freshness(p,now=Date.now()){
   const day=Date.parse(p.checked),age=Math.floor((now-day)/86400000)
   if(!Number.isFinite(day)||new Date(day).toISOString().slice(0,10)!==p.checked||age<0) return '待查證'
   if(age>30) return '資料已逾 30 天'
-  return p.note?'有店家資料來源':isTourism(p)?'交通部觀光署資料':'地圖資料'
+  if(p.note) return '有店家資料來源'
+  if(isTourism(p)) return '交通部觀光署資料'
+  return isOverture(p)?'Overture Maps 資料':'地圖資料'
 }
 export function reviews(p) {
   const enc=encodeURIComponent

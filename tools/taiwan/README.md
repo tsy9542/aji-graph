@@ -2,7 +2,7 @@
 
 [Geofabrik 台灣區域檔](https://download.geofabrik.de/asia/taiwan.html)提供店家和行政界。資料 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)。含這些點位的衍生資料庫依 [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/) 發布。請保留來源與授權連結。此工具不收集評論平台的星等、文字或帳號。
 
-正式更新請從專案根目錄依[維護說明](../MAINTAIN.md)執行 `python tools/maintain.py --scope tw --out ../tw-publish`，同時查核 OSM 與[觀光署餐飲來源](TOURISM.md)。兩者資料以 `combined.py` 交叉檢核後才匯入 Rust 與 SQLite。以下命令僅供獨立檢查 OSM。
+正式更新請從專案根目錄依[維護說明](../MAINTAIN.md)執行 `python tools/maintain.py --scope tw --out ../tw-publish`，同時查核 OSM、[觀光署餐飲來源](TOURISM.md)與 [Overture Maps](OVERTURE.md)。三方資料以 `combined.py` 交叉檢核後才匯入 Rust 與 SQLite。以下命令僅供獨立檢查 OSM。
 
 ## 如何重建
 
@@ -39,3 +39,10 @@ python tools/taiwan/build.py --output ../tw-stage
 - 以 `amenity` 或 `shop` 的明確餐飲用途優先。同時標記多個 `amenity` 時須全部符合餐飲類別。另收[麵食專賣店](https://wiki.openstreetmap.org/wiki/Tag:shop%3Dpasta)，不推定可內用或供應熟麵。排除便利商店、超市及自動販賣機。
 - [攤位](https://wiki.openstreetmap.org/wiki/Tag:shop%3Dkiosk)、一般食品店、肉舖和農產商店等須有店名直接點出品項，如飯糰、滷味、豆花或果汁。只有品項或只有 `cuisine` 不收錄。供應原料或器具、批發等名稱另排除。店名線索只用來分類，不能證明今日有貨。
 - 單獨標記[糖果甜點作坊](https://wiki.openstreetmap.org/wiki/Tag:craft%3Dconfectionery)或[烘焙作坊](https://wiki.openstreetmap.org/wiki/Tag:craft%3Dbakery)時，還須有可解析的時段、外帶標記或店名明載專賣店等字樣。排除工業生產設施。這些線索無法保證可直接到場購買，出發前請向業者確認。
+
+## 時段與攤位資料的額外核對
+
+- 對禮品店、雜貨店和外燴業者，須具名、名稱直接點出熟食或糕點，並有可解析時段或明示外帶。排除一般紀念品店、販賣機、夜市地標和只有品牌的點位。料理欄明示特定餐點但缺少主要分類時，須有相符的店名文字、可解析的時段和路名門牌，且不能另有車站、旅館等用途。
+- 原始時段無法解析時，只修正可明確判斷的全形符號、星期與時段分隔。依[開放街圖營業時間規格](https://wiki.openstreetmap.org/wiki/Key:opening_hours)處理週規則。國定假日與全週明示相同時段時可合併。不同時段的假日例外、重疊星期、跨日與其他星期混用、僅寫營業時數等，均不自行推定。轉換後仍須通過相同的兩週營業時段檢查。
+- 店家明示僅供外帶時可查到「可外帶」。明示室內座位且非僅供外帶時可查到「可內用」。只在明示可預約時加入「可訂位」。這些標籤不保證目前有空位或可預約。中文料理欄只對照固定詞表。
+- 相鄰、店名互含的兩個點，只有在同一路段且有彼此不同的明確門牌、樓層、電話、店型與時段時，才可分別保留。同名近點與停業衝突仍照原規則排除。

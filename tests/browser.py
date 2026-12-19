@@ -53,6 +53,15 @@ def smoke(browser, base, width):
               labels.every(e => rect(e).width > 0 && rect(e).bottom < button.top)
         }""")
         assert not any('album.json' in url or '.jpg' in url for url in requests)
+        click("audit")
+        q(".coverage-list").locator("..").locator("summary").click()
+        assert q(".coverage-list button").count() == 22
+        assert "/ 368" in q("#body article").inner_text()
+        assert page.evaluate("""() => {
+          const dialog = document.querySelector('dialog')
+          return dialog.scrollWidth <= dialog.clientWidth + 1
+        }""")
+        click("close")
         q(".mapnote button").click()
         q('#hits .chips [data-v=JP]').click()
         q('#hits [data-do=selectArea]').first.wait_for()

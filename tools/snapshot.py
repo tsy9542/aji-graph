@@ -70,10 +70,11 @@ CREATE VIEW places AS SELECT v.id, v.country, v.city,
  v.checked AS snapshot_date,
  CASE WHEN v.region='snapshot' THEN nullif(json_extract(v.data,'$.edited'),'') END AS map_edit_date,
  nullif(json_extract(v.data,'$.edited'),'') AS source_edit_date,
- CASE WHEN v.id GLOB 'tw-tour-*' THEN 'tw'
+ CASE WHEN v.id GLOB 'tw-tour-*' OR v.id GLOB 'tw-ov-*' THEN 'tw'
       WHEN v.region='curated' THEN 'guide' WHEN v.country='TW' THEN 'tw'
       WHEN v.country='JP' THEN 'jp' ELSE 'world' END AS scope,
  CASE WHEN v.id GLOB 'tw-tour-*' THEN '交通部觀光署'
+      WHEN v.id GLOB 'tw-ov-*' THEN 'Overture Maps（Meta）'
       WHEN v.region='curated' THEN '人工選店' ELSE '開放街圖' END AS origin,
  '請向店家確認' AS operating_status
  FROM venue v WHERE v.listed=1 AND NOT EXISTS (SELECT 1 FROM hold h WHERE h.id=v.id);
@@ -95,7 +96,7 @@ def digest(path):
 
 def blocked_ids(data, status):
     hold = data / "hold.json"
-    excluded = refresh.excludes(hold, allow_tourism=True) if hold.exists() else set()
+    excluded = refresh.excludes(hold, allow_tw=True) if hold.exists() else set()
     if not status and not (data / "status.json").exists():
         return excluded
     decisions = refresh.read(status or data / "status.json", 16_000_000)
@@ -119,8 +120,8 @@ def receipt(data, scope, checksum):
     result = []
     for source in doc["sources"]:
         link = urlsplit(source["url"])
-        if source["key"] == "Tourism":
-            allowed = scope == "tw" and source["url"] == refresh.TOURISM_ARCHIVE
+        if source["key"] in refresh.TW_ARCHIVES:
+            allowed = scope == "tw" and source["url"] == refresh.TW_ARCHIVES[source["key"]]
         else:
             allowed = (link.scheme == "https" and link.netloc in
                        {"download.geofabrik.de", "download.bbbike.org"} and
@@ -133,6 +134,7 @@ def receipt(data, scope, checksum):
         result.append((scope, source["key"], source["url"],
                        stamp.astimezone(timezone.utc).isoformat(), source["sha256"]))
     refresh.require(result, "empty source receipt")
+    refresh.require(len(set(r[1] for r in result)) == len(result), "duplicate source receipt")
     return result
 
 
@@ -159,6 +161,7 @@ def gather(data, excluded):
         dates = Counter()
         countries = Counter()
         providers = Counter()
+        overture_dates = set()
         kept = 0
         for row in rows:
             ref = row["id"]
@@ -166,9 +169,12 @@ def gather(data, excluded):
             seen.add(ref)
             if scope != "guide":
                 refresh.require(refresh.in_scope(row["country"], scope), f"wrong scope at {ref}")
-                providers[refresh.provider(row)] += 1
+                provider = refresh.provider(row)
+                providers[provider] += 1
+                if provider == "Overture":
+                    overture_dates.add(row["checked"])
             else:
-                refresh.require("/" not in ref and not ref.startswith("tw-tour-"),
+                refresh.require("/" not in ref and not ref.startswith(("tw-tour-", "tw-ov-")),
                                 "guide uses a reserved catalog ID")
             dates[row["checked"]] += 1
             countries[row["country"]] += 1
@@ -178,8 +184,11 @@ def gather(data, excluded):
         total = sum(dates.values())
         if scope != "guide":
             refresh.require(dict(providers) == summary["bySource"], f"wrong source counts for {scope}")
-            refresh.require(("Tourism" in providers) == any(r[1] == "Tourism" for r in receipts),
-                            "Tourism source receipt and records must agree")
+            for key in refresh.TW_ARCHIVES:
+                refresh.require((key in providers) == any(r[1] == key for r in receipts),
+                                f"{key} source receipt and records must agree")
+            refresh.require(overture_dates == {r[3][:10] for r in receipts if r[1] == "Overture"},
+                            "Overture release date does not agree with source receipt")
             refresh.require(total == manifest["count"] > 0 and dict(countries) == summary["byCountry"]
                             and dict(dates) == summary["byDate"] and min(dates) == manifest["checked"]
                             and max(dates) == manifest["latest"], f"invalid totals for {scope}")
@@ -213,6 +222,14 @@ def add_metadata(con, publications, parts, sources, centers):
             ("觀光署資料來源", "交通部觀光署「餐飲 - 觀光資訊資料庫」 " + refresh.TOURISM_DATASET),
             ("觀光署資料授權", "政府資料開放授權條款－第1版 https://data.gov.tw/license"),
             ("觀光署資料範圍", "places.origin 為「交通部觀光署」的店家由資料集篩選整理。店家來源網址連至資料集，非分店網頁。"),
+        ])
+    if any(r[1] == "Overture" for r in sources):
+        con.executemany("INSERT INTO about VALUES(?,?)", [
+            ("Overture 資料來源", "Overture Maps（Meta） © Overture Maps Foundation " + refresh.OVERTURE_DATASET),
+            ("Overture 資料授權", "CDLA Permissive 2.0 https://cdla.dev/permissive-2-0/"),
+            ("CDLA-Permissive-2.0", (Path(__file__).resolve().parents[1] / "assets/CDLA-Permissive-2.0.txt").read_text(encoding="utf-8")),
+            ("Overture 查核限制", "snapshot_date 是月版日期，source_edit_date 是地圖點位來源的更新日期。未經電話或現場查核，無即時營業狀態。"),
+            ("Overture 核對方式", "sources.url 指向上游目錄，sha256 記錄建置時所讀資料範圍的雜湊摘要。"),
         ])
     con.commit()
 
@@ -257,7 +274,8 @@ def create(data, collector, output, status=None):
     catalog, guide = [], []
     for row in records.values():
         ref = row["id"]
-        target = catalog if refresh.IDENTIFIER.fullmatch(ref) or refresh.TOURISM_ID.fullmatch(ref) else guide
+        target = catalog if (refresh.IDENTIFIER.fullmatch(ref) or refresh.TOURISM_ID.fullmatch(ref)
+                             or refresh.OVERTURE_ID.fullmatch(ref)) else guide
         target.append(row)
     refresh.require(catalog, "empty regional catalog")
     output.parent.mkdir(parents=True, exist_ok=True)

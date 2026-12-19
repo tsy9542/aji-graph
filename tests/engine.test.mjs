@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync, readdirSync} from 'node:fs'
 import {
-  decorate, distance, edge, freshness, kinds, km, matches, norm, rank, reviews, safeLink
+  decorate, distance, edge, freshness, isOverture, kinds, km, matches, norm, profile, rank, reviews, safeLink
 } from '../engine.mjs'
 import {localTime, scheduled, weekly} from '../hours.mjs'
 
@@ -344,4 +344,42 @@ test('同一份觀光署資料集內的附近店家仍可互相關聯',()=>{
   const b={...make('tw-tour-a123456789-000002',.0003,['咖啡']),name:'河畔咖啡',source}
   assert.equal(rank([a,b],a)[0].p.id,b.id)
   assert.equal(freshness({...b,checked:'2026-01-04'},fixed.getTime()),'交通部觀光署資料')
+})
+
+const overture = {
+  id:'tw-ov-abcdef01-1234-5678-9012-012345abcdef',source:'https://docs.overturemaps.org/guides/places/',
+  checked:'2026-12-16',country:'TW',city:'台北市',lat:25.033,lon:121.53,
+  kind:'restaurant',name:'山邊牛肉麵',tags:['牛肉麵','餐廳'],phone:'02-2345-6789'
+}
+test('Overture 只認完整的來源網址，按月版日期顯示資料新舊',()=>{
+  assert.ok(isOverture(overture))
+  assert.ok(!isOverture({source:overture.source+'?shop=1'}))
+  assert.ok(!isOverture({source:'https://data.gov.tw/dataset/7779'}))
+  assert.ok(!isOverture({id:overture.id}))
+  const asOf = day => freshness(overture,Date.parse(day))
+  assert.equal(asOf('2026-12-15'),'待查證')
+  assert.equal(asOf('2026-12-16'),'Overture Maps 資料')
+  assert.equal(asOf('2027-01-15'),'Overture Maps 資料')
+  assert.equal(asOf('2027-01-16'),'資料已逾 30 天')
+})
+test('Overture 台灣店名與標籤重疊的口味只算一次，明示菜系保留原權重',()=>{
+  const p=profile(overture)
+  assert.deepEqual(p.nameTags,['牛肉麵'])
+  assert.deepEqual(p.signals.filter(s=>s.label==='牛肉麵'),[
+    {label:'牛肉麵',kind:'dish',source:'name',weight:.65}
+  ])
+  const coded=profile({...overture,cuisine:'beef_noodle'})
+  assert.deepEqual(coded.nameTags,[])
+  assert.equal(coded.signals.find(s=>s.label==='牛肉麵').weight,1)
+  assert.deepEqual(profile({...overture,country:'JP'}).nameTags,[])
+})
+test('Overture 不同店共用說明頁仍可互推，相近同店有聯絡佐證才合併',()=>{
+  const neighbor={...overture,id:'tw-ov-abcdef02-1234-5678-9012-012345abcdef',
+    name:'河畔牛肉麵',phone:'02-2345-6780',lon:121.5303}
+  const duplicate={...neighbor,id:'tw-ov-abcdef03-1234-5678-9012-012345abcdef',
+    name:'山邊牛肉麵總舖',phone:'(02) 2345 6789'}
+  const list=[overture,neighbor,duplicate]
+  assert.deepEqual(rank(list,overture).map(row=>row.p.id),[neighbor.id])
+  assert.deepEqual(rank([overture],neighbor).map(row=>row.p.id),[overture.id])
+  assert.deepEqual(rank([{...duplicate,phone:'02-1234-1234'}],overture).map(row=>row.p.id),[duplicate.id])
 })

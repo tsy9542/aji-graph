@@ -1,6 +1,6 @@
-import {manifests,loadParts} from './catalog.mjs?v=3'
+import {manifests,loadParts,taiwanCoverage} from './catalog.mjs?v=4'
 import {buildLocalities} from './localities.mjs?v=2'
-import {searchKey,decorate,distance,edge,freshness,isTourism,km,norm,rank,reviews,safeLink,topics} from './engine.mjs?v=3'
+import {searchKey,decorate,distance,edge,freshness,isTourism,isOverture,km,norm,rank,reviews,safeLink,topics} from './engine.mjs?v=4'
 import {localTime,scheduled,weekly} from './hours.mjs'
 import {foodLayer} from './layer.mjs'
 
@@ -105,6 +105,7 @@ function statusLine(p){
   if(outdated(p))return '節點已超過兩年未更新，營業狀態待查。'
   if(!ready(p))return '資料過期或未經核對，請向店家查證。'
   if(p.note)return '選店附有資料來源，尚未向現場確認是否營業。'
+  if(isOverture(p))return 'Overture Maps 收錄的餐飲地點，缺少可靠的營業時間，尚未向店家確認營業狀態。建議先致電。'
   if(isTourism(p))return '觀光署收錄，營業狀態待確認。'+(p.hours?'一般時段由公開資料整理。':'缺少可判讀的營業時間。')
   if(!p.hours)return '有地圖紀錄，缺少可靠的營業時間。'
   return '已排除來源中明確標註停業的紀錄，仍可能搬遷或臨休。'
@@ -481,7 +482,7 @@ function detail(p){
   const phone=p.phone?.replace(/[\s()\-.]/g,'')
   const link=p.web||p.source
   const timeLabel=slot===null?'無法判斷現在是否營業':slot?'符合一般營業時段':'目前在一般時段以外'
-  const ref=p.note?'資料核對':isLive(p)?'線上圖層':isTourism(p)?'觀光署資料快照':'地圖快照'
+  const ref=p.note?'資料核對':isLive(p)?'線上圖層':isTourism(p)?'觀光署資料快照':isOverture(p)?'Overture Maps 月版':'地圖快照'
   const hasPhoto=!!photos[p.id]
   popup(`<div class="sheet">
     ${hasPhoto?`<div class="banner">${photo(p)}${btn('credits','歷史實景 · 攝影與授權',p.id)}</div>`:''}
@@ -504,7 +505,7 @@ function detail(p){
     <h3>查看近期評價</h3><div class="actions">${reviews(p).map(([n,url])=>out(url,n,'outline')).join('')}</div>
     <p class="muted">開啟外部平台或限定網站搜尋。請核對同名店家與分店地址。</p>
     <hr><small>${ref} ${esc(p.checked||'· 無店家核對日期')} ${p.edited?'／ 資料更新 '+esc(p.edited):''}<br>
-    ${out(p.source,isTourism(p)?'交通部觀光署餐飲資料集':'原始資料')}${isTourism(p)?'　編號 '+esc(p.id.slice(8).replace('-','_')):''}　${p.geoSource?out(p.geoSource,'位置來源'):''}　${btn('help','判讀方式','','under')}</small>
+    ${out(p.source,isTourism(p)?'交通部觀光署餐飲資料集':isOverture(p)?'Overture Maps 資料說明':'原始資料')}${isOverture(p)?'　地點編號 <wbr>'+esc(p.id.slice(6))+' '+btn('copy','複製編號',p.id.slice(6),'under'):''}${isTourism(p)?'　編號 '+esc(p.id.slice(8).replace('-','_')):''}　${p.geoSource?out(p.geoSource,'位置來源'):''}　${btn('help','判讀方式','','under')}</small>
     ${statusDB[p.id]?.date?'<p class="muted">最近複核 '+esc(statusDB[p.id].date)+'　'+out(statusDB[p.id].url,'查閱店家來源')+'</p>':''}
     ${isLive(p)?'<p class="muted">這是地圖的即時顯示點，只在目前探索中使用。可開啟原始資料或在外部地圖儲存。</p>':''}
     </div>`,'drawer')
@@ -620,11 +621,20 @@ function graph(a,b){
     </section>`
   graphFocus(0)
 }
+function twCoverage(){
+  const {cities,total,denominator,covered,missing,sparse}=taiwanCoverage(all)
+  return `<details class="math"><summary>台灣收錄 ${countText(total)} 家 · 涵蓋 ${covered} / ${denominator} 個鄉鎮市區</summary>
+    <p>統計含選店。各地區只要有一家店便計入，無法據此推算全台店家收錄比例。點選縣市即可查看店家。</p>
+    ${missing.length?`<p>尚未收錄店家的地區有 ${esc(missing.join('、'))}。${sparse.length?`另有 ${sparse.length} 個鄉鎮市區僅收錄一至兩家。`:''}</p>`:''}
+    <div class="coverage-list">${Array.from(cities,([city,r])=>
+      btn('city',esc(city)+'<span>'+countText(r.count)+' 家</span><small>'+r.covered+' / '+r.districts.size+' 區</small>',city)).join('')}</div>
+    </details>`
+}
 function audit(){
   popup(`<article class="guide">${heading('UPDATES','店家資料更新紀錄')}
     <p>${esc(coverage())}。下列日期來自各區的資料快照。查核排除明確停業或衝突紀錄，並保留未能證實的狀態。地圖有標記不代表店家仍然營業。</p>
-    ${sets.map(m=>`<h3>${{tw:'台灣',jp:'日本',world:'其他國家與地區'}[m.scope]} · ${countText(m.count)} 筆店家資料</h3>
-      ${m.summary.bySource?.Tourism?`<p>OpenStreetMap ${countText(m.summary.bySource.OpenStreetMap)} 筆，交通部觀光署 ${countText(m.summary.bySource.Tourism)} 筆。若停業註記與其他來源衝突，先暫停顯示。</p>`:''}
+    ${sets.map(m=>`<h3>${{tw:'台灣',jp:'日本',world:'其他國家與地區'}[m.scope]} · ${countText(m.count)} 筆公開資料（不含選店）</h3>
+      ${m.summary.bySource?.Tourism?`<p>OpenStreetMap ${countText(m.summary.bySource.OpenStreetMap)} 筆，交通部觀光署 ${countText(m.summary.bySource.Tourism)} 筆${m.summary.bySource.Overture?'，Overture Maps '+countText(m.summary.bySource.Overture)+' 筆':''}。停業或資料衝突的候選店會先排除。</p>${twCoverage()}`:''}
       <small>${m.checked}${m.latest!==m.checked?' 至 '+m.latest:''}　·　${m.centers.length} 個縣市或搜尋區域</small>
       <p>新增 ${countText(m.summary.added)}，資料異動 ${countText(m.summary.changed)}，本期未收錄 ${countText(m.summary.removed)}。其中 ${m.summary.removedClosed??0} 筆為停業或資料衝突候選，缺少營業時間的店家有 ${countText(m.summary.unknownHours)} 家。</p>`).join('')}
     <p>另有 ${guide.length} 家選店，各有獨立來源日期。店名與地址重疊的不同來源可能指向同一家店。營業時間與最近編輯日期都無法證明當下是否營業。</p>
@@ -652,7 +662,7 @@ function help(){
     <p>口味使用加權戴斯相似係數（weighted Dice coefficient）。共同權重乘二，除以兩店的總權重，分母至少 2.2。只有情境、只有菜系、僅有品類或店名推測，分別最高 35%、45%、65%。店型相同且線索不足時才列為備選，最高 10 分。</p>
     <p>綜合模式中口味占 68 分、距離占 32 分。相似口味只看口味。附近模式以第一家為中心 3 公里，口味占 24 分、距離占 76 分。距離分數在直線 1.5 公里時減半，同街或同區不重複加分。雙起點以調和平均（harmonic mean）選出兩邊都有關聯的店。</p>
     <h3>店家狀態和評價</h3>
-    <p>台灣整合 OpenStreetMap 和交通部觀光署的餐飲資料，依地址、電話、店名和座標去重。會篩除明確停業和資料衝突的候選店。時段只按當地一般週期估算，臨時公休與假日可能不同。少了時段、資料過期或太久沒更新，就不推定營業。日本與其他國家的城市以採樣中心為準。</p>
+    <p>台灣整合 OpenStreetMap、交通部觀光署和 Overture Maps 的餐飲資料，依地址、電話、店名和座標去重。會篩除明確停業和資料衝突的候選店。時段只按當地一般週期估算，臨時公休與假日可能不同。少了時段、資料過期或太久沒更新，就不推定營業。Overture 的信心分數用於篩選地點，無法證實目前有營業。部分英文地址會依 120 公尺內唯一吻合的雙語道路加入中文街名供搜尋。日本與其他國家的城市以採樣中心為準。</p>
     <p>店內資訊提供 Google 地圖、日本食べログ和各地評價平台的查詢入口。請核對分店。站內關聯分數未採用外站星等或未授權的評論。</p>
     <h3>你的位置留在哪裡？</h3>
     <p>地區、街名、搜尋和定位只用於這一頁。按「找我附近」才向瀏覽器請求單次定位，距離由裝置計算。可用「清除本次位置與搜尋」移除。只有按下收藏的店家代碼會保留在這個瀏覽器。</p>

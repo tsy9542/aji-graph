@@ -80,7 +80,7 @@ def collector(args, work):
 
 def region_keys(scope):
     if scope == "tw":
-        return {"Taiwan", "Tourism"}
+        return {"Taiwan", "Tourism", "Overture"}
     keys = set()
     for line in (TOOLS / "world/regions.tsv").read_text(encoding="utf-8").splitlines():
         key, country, *_ = line.split("\t")
@@ -89,13 +89,28 @@ def region_keys(scope):
     return keys
 
 
+def preflight(scope, local):
+    if scope == "tw":
+        pbf = local if local.is_file() else local / "Taiwan.osm.pbf"
+        folder = pbf.parent / "overture"
+        if folder.is_symlink():
+            raise ValueError("離線模式不接受 overture 符號連結")
+        required = [pbf, pbf.parent / "Restaurant-json.zip", folder / "manifest.json"]
+    else:
+        required = [local / (key + ".osm.pbf") for key in sorted(region_keys(scope))]
+    for path in required:
+        if path.is_symlink() or not path.is_file():
+            raise ValueError(f"離線模式缺少有效檔案 {path.name}")
+
+
 def extract(args, work):
     scope = args.scope
     incoming = work / "inputs"
     raw = args.raw.resolve(strict=True) if args.raw else work / "raw"
     if scope == "tw":
         local = raw / "Taiwan.osm.pbf" if raw.is_dir() else raw
-        flags = ["--pbf", local, "--tourism", local.parent / "Restaurant-json.zip"] if args.raw else []
+        flags = ["--pbf", local, "--tourism", local.parent / "Restaurant-json.zip",
+                 "--overture", local.parent / "overture"] if args.raw else []
         if args.hold:
             flags.extend(["--hold", args.hold.resolve(strict=True)])
         flags.extend(["--guide", args.previous.resolve(strict=True) / "guide.json"])
@@ -103,6 +118,7 @@ def extract(args, work):
         sources = [
             dict(read(incoming / "report.json"), key="Taiwan"),
             dict(read(incoming / "tourism.json"), key="Tourism"),
+            read(incoming / "overture.json"),
         ]
         places = incoming / "places.json"
     else:
@@ -142,7 +158,12 @@ def source_manifest(scope, previous, records):
     result = []
     for r in sorted(records, key=lambda item: item["key"]):
         link = urlsplit(r["url"])
-        if scope == "tw" and r["key"] == "Tourism":
+        max_days = 7 if scope == "tw" else 14
+        if scope == "tw" and r["key"] == "Overture":
+            if r["url"] != "https://stac.overturemaps.org/catalog.json":
+                raise ValueError("Overture 來源網址有誤")
+            max_days = 45
+        elif scope == "tw" and r["key"] == "Tourism":
             if r["url"] != "https://media.taiwan.net.tw/XMLReleaseAll_public/v2.0/Zh_tw/Restaurant-json.zip":
                 raise ValueError("觀光署來源網址有誤")
         elif link.scheme != "https" or link.netloc not in {
@@ -156,7 +177,7 @@ def source_manifest(scope, previous, records):
         if (
             stamp.tzinfo is None
             or stamp > now
-            or not 0 <= (now.date() - stamp.date()).days <= (7 if scope == "tw" else 14)
+            or not 0 <= (now.date() - stamp.astimezone(dt.UTC).date()).days <= max_days
         ):
             raise ValueError(f"來源日期異常或已過期 {r['key']}")
         old = before.get(r["key"])
@@ -258,7 +279,7 @@ def main():
     p.add_argument("--scope", required=True, choices=["tw", "jp", "world"])
     p.add_argument("--out", type=Path, required=True, help="專案外的新目錄或空目錄")
     p.add_argument("--previous", type=Path, default=ROOT / "data", help="前一版公開資料")
-    p.add_argument("--raw", type=Path, help="只讀本機快照，台灣需要 PBF 和 Restaurant-json.zip")
+    p.add_argument("--raw", type=Path, help="只讀本機快照，台灣需要 PBF、Restaurant-json.zip 和 overture/manifest.json")
     p.add_argument("--collector", type=Path, help="可信任的 aji-collector 執行檔")
     p.add_argument("--hold", type=Path, help="維護者停用清單")
     args = p.parse_args()
@@ -276,12 +297,7 @@ def main():
         if published.is_file() != receipt.is_file() or published.is_symlink() or receipt.is_symlink():
             raise ValueError("區域清單與來源紀錄須同時存在且為一般檔案")
         if args.raw:
-            local = args.raw.resolve(strict=True)
-            if not (args.scope == "tw" and local.is_file()):
-                for key in sorted(region_keys(args.scope)):
-                    filename = "Restaurant-json.zip" if key == "Tourism" else key + ".osm.pbf"
-                    if not (local / filename).is_file():
-                        raise ValueError(f"離線模式缺少 {filename}")
+            preflight(args.scope, args.raw.resolve(strict=True))
         if output.is_relative_to(ROOT) or output.is_relative_to(previous) or args.out.is_symlink():
             raise ValueError("輸出須位於專案與前一版資料之外")
         if output.exists() and (not output.is_dir() or any(output.iterdir())):

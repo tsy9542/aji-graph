@@ -12,6 +12,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 import source
+import weekly
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "osm"))
 import make_catalog as osm
@@ -141,6 +142,86 @@ LABELS = {
     "丼飯": "丼飯",
 }
 TERMS = re.compile("|".join(sorted(LABELS, key=len, reverse=True)))
+# 台灣的 cuisine 常用中文。只接受明確的對照詞，不原樣轉貼任意文字或從品牌猜菜單。
+FOODS.update(LABELS)
+FOODS.update(
+    {
+        "早餐店": "早餐",
+        "便當店": "便當",
+        "咖啡廳": "咖啡",
+        "飲料店": "飲品",
+        "飲料": "飲品",
+        "甜品": "甜點",
+        "麵包店": "麵包",
+        "越南料理": "越式料理",
+        "台菜": "台式料理",
+        "港式": "港式料理",
+        "中式": "中式料理",
+        "中西式早點": "早餐",
+        "螺獅粉": "螺螄粉",
+        "hakka": "客家料理",
+        "loumei": "滷味",
+        "soup": "湯品",
+        "lunch": "午餐",
+        "cafe": "咖啡",
+        "italian_pizza": "披薩",
+        "teahouse": "茶飲",
+        "waffle": "鬆餅",
+        "fries": "薯條",
+        "sausage": "香腸",
+        "beef_noodle_soup": "牛肉麵",
+        "tofupudding": "豆花",
+        "frozen_yogurt": "冷凍優格",
+        "katsudon": "炸豬排丼",
+        "wonton": "餛飩",
+    }
+)
+for label in [
+    "炸物",
+    "飲品",
+    "中式小點",
+    "麵食",
+    "炒飯",
+    "日式料理",
+    "熱炒",
+    "中式早餐",
+    "北方麵食",
+    "點心",
+    "小火鍋",
+    "合菜",
+    "下午茶",
+    "台式料理",
+    "原住民料理",
+    "西式早餐",
+    "簡餐",
+    "水煎包",
+    "燴飯",
+    "包子",
+    "刈包",
+    "燒臘",
+    "台式麵食",
+    "快炒",
+    "炒麵",
+    "鍋燒麵",
+    "關東煮",
+    "粥",
+    "川菜",
+    "麻油雞",
+    "餛飩",
+    "蒸餃",
+    "肉粽",
+    "烤肉",
+    "客家料理",
+    "豆干",
+    "鹽水雞",
+    "茶葉蛋",
+    "肉鬆",
+    "蘿蔔糕",
+    "壽喜燒",
+    "蔥油餅",
+    "義式料理",
+]:
+    FOODS[label] = label
 UNSAFE = re.compile(
     r"[<>\x00-\x1f\x7f-\x9f\u061c\u200b-\u200f\u2028-\u202e\u2066-\u2069\ufeff]|(?:https?://|www\.|javascript:|data:text|\.com\b)",
     re.IGNORECASE,
@@ -297,21 +378,27 @@ GENERIC_EN = re.compile(
 PREPARED = {
     "tea": "手搖飲|茶飲|珍珠奶茶|奶茶|紅茶|烏龍茶|茗茶|茶莊|茶行",
     "juice_bar": "果汁|鮮榨果汁",
-    "beverages": "豆漿|鮮乳|冷飲",
+    "beverages": "豆漿|鮮乳|冷飲|麵茶",
+    "chocolate": "巧克力",
+    "bakery": "麵包店|烘焙屋",
     "ice_cream": "冰淇淋|雪花冰|剉冰|刨冰|冰品|冰店",
-    "pastry": "蛋糕|鳳梨酥|太陽餅|糕餅|餅店|餅舖|餅鋪|甜點|煎餅",
-    "confectionery": "紅豆餅|雞蛋糕|地瓜球|豆花|麻糬|蕃薯椪|花生糖|牛軋糖",
+    "pastry": "蛋糕|鳳梨酥|太陽餅|糕餅|餅店|餅舖|餅鋪|餅行|甜點|煎餅|蛋捲|蛋黃酥",
+    "confectionery": "紅豆餅|雞蛋糕|地瓜球|豆花|麻糬|蕃薯椪|花生糖|牛軋糖|甜甜圈|蜜餞",
     "deli": (
         "飯糰|飯丸|刈包|割包|小籠包|包子|肉包|饅頭|蔥油餅|蔥抓餅|蛋餅|便當|餐盒|"
         "臭豆腐|肉圓|烤玉米|九層粿|水餃|鍋貼|關東煮|滷味|滷肉飯|烤鴨|燒臘|鹽水雞|"
-        "鹽酥雞|鹹酥雞|雞排|炸雞|串燒|烤肉|鐵板燒|肉鬆|肉乾|豆干|豆乾|生魚片"
+        "鹽酥雞|鹹酥雞|雞排|炸雞|串燒|烤肉|鐵板燒|肉鬆|肉乾|豆干|豆乾|生魚片|"
+        "茶葉蛋|油飯|排骨酥|肉羹|肉脯|即食烏魚子|海鮮燒物|早點|自助餐|烤地瓜|"
+        "烤香腸|大腸包小腸|胡椒餅|牛肉麵|牛肉湯|小籠湯包|烤雞|鹽焗雞|薑母鴨"
     ),
 }
 NONRETAIL = re.compile(
     r"生鮮|原料|材料|供應商|批發|器材|器具|用品|機械|設備|課程|培訓|教室|補習班|模具|"
-    r"博物館|停車|總部|工廠|代工|販賣機|檳榔|不賣|無售|不含|沒有|冷凍|調理包|福利社"
+    r"博物館|故事館|停車|總部|工廠|代工|販賣機|檳榔|不賣|無售|不含|沒有|冷凍|調理包|福利社"
 )
-STOREFRONT = re.compile(r"專賣店|餅舖|餅鋪|餅店|甜點店|甜品店|冰店")
+STOREFRONT = re.compile(
+    r"專賣(?:店|$)|餅舖|餅鋪|餅店|餅行|甜點店|甜品店|冰店|門市|分店"
+)
 
 
 def store_name(t):
@@ -343,6 +430,7 @@ def kind_of(t, name):
         return source.SHOP_ALIASES[shop]
     if (
         NONRETAIL.search(name)
+        or name.startswith(("各種", "多種"))
         or "vending" in t
         or "industrial" in t
         or "office" in t
@@ -350,8 +438,20 @@ def kind_of(t, name):
         or t.get("building") in {"industrial", "warehouse"}
     ):
         return ""
-    if shop in source.SPECIALTY or (am in source.STALL and not shop):
+    if (
+        shop in source.SPECIALTY | source.REVIEW_SHOP
+        or (am in source.STALL and not shop)
+        or (not shop and t.get("craft") in source.REVIEW_CRAFT)
+    ):
         for kind, pattern in PREPARED.items():
+            if shop in source.REVIEW_SHOP and kind not in {
+                "deli",
+                "pastry",
+                "confectionery",
+                "chocolate",
+                "bakery",
+            }:
+                continue
             # 「飯糰」只有品項，不能當作店名。
             if not re.search(pattern, name):
                 continue
@@ -363,8 +463,38 @@ def kind_of(t, name):
                 "專賣店",
                 "手作",
                 "現烤",
+                "台灣",
+                "台灣名產",
             }:
                 return kind
+    # 主要分類漏填時，只採用與名稱逐字吻合的餐點，另檢查時段及完整門牌。
+    cuisine = t.get("cuisine", "")
+    if (
+        cuisine in source.PREPARED_DISH
+        and not any(k in t for k in source.FIELDS)
+        and not {
+            "tourism",
+            "leisure",
+            "highway",
+            "emergency",
+            "club",
+            "public_transport",
+            "place",
+            "landuse",
+            "historic",
+        }
+        & t.keys()
+    ):
+        dish = FOODS[cuisine]
+        if dish in name and norm(name.replace(dish, "")) not in {
+            "",
+            "店",
+            "專賣店",
+            "攤",
+            "屋",
+            "館",
+        }:
+            return "deli"
     if not shop and not am and t.get("craft") in source.CRAFT:
         return t["craft"]
     return ""
@@ -457,14 +587,18 @@ def cues(t, kind, name):
         tags.append("小吃")
     if any(s in tags for s in ("紅茶", "奶茶", "豆漿", "手搖飲", "果汁", "茶飲")):
         tags.append("飲品")
-    for field, label in [
-        ("takeaway", "可外帶"),
-        ("outdoor_seating", "戶外座位"),
-        ("delivery", "可外送"),
-    ]:
-        if t.get(field) == "yes":
-            tags.append(label)
-    return ";".join(parts), list(dict.fromkeys(tags))[:10]
+    if t.get("takeaway") in {"yes", "only"}:
+        tags.append("可外帶")
+    if t.get("outdoor_seating") == "yes":
+        tags.append("戶外座位")
+    if t.get("delivery") == "yes":
+        tags.append("可外送")
+    if t.get("indoor_seating") == "yes" and t.get("takeaway") != "only":
+        tags.append("可內用")
+    if t.get("reservation") == "yes":
+        tags.append("可訂位")
+    # 最多七個料理欄，還要保留店型、名稱裡的線索與明示服務。
+    return ";".join(parts), list(dict.fromkeys(tags))[:15]
 
 
 def tw_phone(t):
@@ -475,6 +609,18 @@ def tw_phone(t):
             item = "+886 " + item[1:]
         if valid := osm.valid_phone(item, "TW"):
             return valid
+    return ""
+
+
+def checked_hours(t, day):
+    value = safe(t.get("opening_hours", ""), 170)
+    if not value:
+        return ""
+    if re.search(r"24/7|\d{1,2}:\d{2}", value) and osm.has_service(value, day, "TW"):
+        return value
+    normalized = weekly.normalize(value)
+    if normalized and len(normalized) <= 170 and osm.has_service(normalized, day, "TW"):
+        return normalized
     return ""
 
 
@@ -526,14 +672,17 @@ def classify(row, region, day):
     if not 0 <= age <= 1825:
         return None, "outside_five_years"
     phone = tw_phone(t)
-    hours = safe(t.get("opening_hours", ""), 170)
-    if hours and (
-        not re.search(r"24/7|\d{1,2}:\d{2}", hours)
-        or not osm.has_service(hours, day, "TW")
-    ):
-        hours = ""
+    hours = checked_hours(t, day)
     if age > 730 and not (phone or hours):
         return None, "older_without_phone_or_schedule"
+    if (
+        not t.get("amenity")
+        and (
+            t.get("shop") in source.REVIEW_SHOP or t.get("craft") in source.REVIEW_CRAFT
+        )
+        and not (hours or t.get("takeaway") in {"yes", "only"})
+    ):
+        return None, "no_public_service"
     if (
         kind in source.CRAFT
         and not t.get("shop")
@@ -546,6 +695,10 @@ def classify(row, region, day):
     branch = safe(t.get("branch") or t.get("branch:zh", ""), 40)
     display = name + " " + branch if branch and norm(branch) not in norm(name) else name
     street, address = street_and_address(t, city, district)
+    if not any(k in t for k in source.FIELDS) and not (
+        hours and street and "號" in address
+    ):
+        return None, "no_public_service"
     if field == "name:en" and not (phone or (hours and street and "號" in address)):
         return None, "unconfirmed_secondary_name"
     if address:
@@ -584,6 +737,18 @@ def classify(row, region, day):
     return venue, ""
 
 
+def separate_counters(a, b):
+    """相鄰店名互含時，須有不同門牌、樓層、電話、店型與時間表才分開保留。"""
+    if not all(a[k] and b[k] and a[k] != b[k] for k in ("hours", "phone", "kind")):
+        return False
+    if not a["street"] or a["street"] != b["street"]:
+        return False
+    doors = [re.search(r"(\d+)號(\d+)樓$", x["address"]) for x in (a, b)]
+    return bool(
+        all(doors) and doors[0][1] != doors[1][1] and doors[0][2] != doors[1][2]
+    )
+
+
 def dedup(entries):
     """保留同品牌的不同分店，合併同名近點和同戶號近點。"""
 
@@ -615,6 +780,7 @@ def dedup(entries):
                         min(len(name), len(key)) >= 2
                         and (name in key or key in name)
                         and (same_number or shared_phone or dist < 8)
+                        and not separate_counters(item, other)
                     ):
                         duplicate = True
         if not duplicate:

@@ -18,20 +18,23 @@
 
 ## 資料涵蓋
 
-下表為 2026-12-19 第三版的建置結果。即時版本請看網站頁尾「資料更新紀錄」或各區發布清單。
+下表為 2026-12-19 第四版的建置結果。即時版本請看網站頁尾「資料更新紀錄」或各區發布清單。
 
 |區域|公開資料|選店|合計|範圍|
 |---|---:|---:|---:|---|
-|[台灣](data/tw.json)|29,246|7|29,253|22 縣市，351 個鄉鎮市區|
+|[台灣](data/tw.json)|91,351|9|91,360|22 縣市，367 個鄉鎮市區|
 |[日本](data/jp.json)|12,901|8|12,909|72 個搜尋中心|
 |[其他國家與地區](data/world.json)|16,867|22|16,889|50 國家與地區，54 個搜尋中心|
-|總計|59,014|37|59,051|52 國家與地區|
+|總計|121,119|39|121,158|52 國家與地區|
 
-台灣有 27,402 筆開放街圖（OpenStreetMap）資料、1,844 筆觀光署資料及 7 家選店。相較前一版，新增 1,986 筆，移除 16 筆，淨增 1,970 筆。15 筆因停業或來源衝突暫停顯示，另有 1 筆為便利商店。全台 22,067 筆有街道、12,580 筆有電話、9,416 筆有時段文字。時段文字可能含例外或欠缺收店時間。其他國家的搜尋中心依採樣半徑劃分，可能跨行政界。即時圖層可查看更廣的區域，未核對的圖層點位不計入目錄。
+台灣收錄 27,445 筆開放街圖（OpenStreetMap）、1,911 筆觀光署、61,995 筆 Overture Maps（Meta）及 9 家選店。相較第三版，新增 62,108 筆，合併 1 筆相鄰同名紀錄，淨增 62,107 筆。另有 2,335 筆既有店家的資料異動。
+
+台灣共 84,850 筆有地址、70,773 筆有街道、74,612 筆有電話、9,772 筆有時段文字。全台 368 個鄉鎮市區中有 367 個至少收錄一家，尚缺金門縣烏坵鄉。有 12 個鄉鎮市區只收錄一至兩家。這項指標只衡量行政區涵蓋情形，無法估計全台店家收錄比例。時段文字可能含例外或欠缺收店時間。其他國家的搜尋中心依採樣半徑劃分，可能跨行政界。即時圖層可查看更廣的區域，未核對的圖層點位不計入目錄。
 
 ### 營業狀態怎麼判讀
 
 - [台灣建置](tools/taiwan/)涵蓋整份區域檔的餐飲點、建物輪廓與關係物件。檢查行政界、重複地址、撤店、施工、限制進入、時間與資料衝突。台灣同步讀取[觀光署餐飲資料](tools/taiwan/TOURISM.md)，排除超過兩年未更新、地址與座標不一致或缺少電話且無明確時段的紀錄。以門牌、電話、店名、座標交叉核對。來源的正常狀態可能是預設值，仍須另行確認。
+- [Overture Maps 餐飲點](tools/taiwan/OVERTURE.md)須具門牌、市話與近期來源，缺乏可判讀時段的店家不標示營業中。月版有效期限為 45 天。手機或電腦可從「資料更新紀錄」展開台灣各縣市的實際收錄數，點選縣市查看店家。
 - 兩年內未編輯的台灣地圖紀錄須有可用電話或時段，且編輯距快照不超過五年。這類舊紀錄暫不參與「符合一般時段」篩選。[日本與其他地區](tools/world/)採兩年內的大致範圍，另有品質檢查、分店去重與取樣上限。
 - 來源快照、地圖編輯、店家公告與現場營業是不同證據。來源日期超過 30 天、例外規則不明、缺時區或有爭議的資料不推定現在營業。選店查核有獨立日期。查詢店家公開資訊時，地圖紀錄消失或網站暫時無法連線均不足以斷定停業。
 - [資料來源憑證](data/tw-sources.json)記錄各份區域檔的日期與 SHA-256。另見[日本](data/jp-sources.json)、[各國](data/world-sources.json)與[選店來源](data/guide.json)。三區按各自更新進度發布。
@@ -47,7 +50,7 @@
 
 ## 資料流與維護
 
-1. 排程在維護端取得 [Geofabrik](https://download.geofabrik.de/) 與 [BBBike](https://download.bbbike.org/osm/bbbike/) 的 OpenStreetMap（OSM）區域檔。台灣另需交通部觀光署的完整 ZIP。[Python 工具](tools/maintain.py)處理區域界線、資料正規化及品質篩選。[Rust 採集器](collector/)可直接處理 OSM 擷取與 PBF 匯入，正式整區批次由 Rust 負責驗證、寫入 SQLite、匯出與回讀核對。
+1. 排程在維護端取得 [Geofabrik](https://download.geofabrik.de/) 與 [BBBike](https://download.bbbike.org/osm/bbbike/) 的 OpenStreetMap（OSM）區域檔。台灣另需交通部觀光署的完整 ZIP 與 Overture 月版相交分區。[Python 工具](tools/maintain.py)處理區域界線、資料正規化及品質篩選。[Rust 採集器](collector/)可直接處理 OSM 擷取與 PBF 匯入，正式整區批次由 Rust 負責驗證、寫入 SQLite、匯出與回讀核對。
 2. [差異與發布工具](tools/refresh.py)會跟前次的店家識別碼、城市範圍和來源日期比較。縮減異常、損毀、來源缺失、匯入與回讀不一致都會阻擋更新。無變更時不寫入。保留 Git 歷史以便回查及回復特定批次。
 3. GitHub Pages 僅託管靜態檔。每份 `data/{tw,jp,world}.json` 提供欄位順序與 `parts` 清單。依序以 gzip 解開各 `.bin` 的 JSON 陣列，再用 `fields` 對應欄位。可用[讀取器](catalog.mjs)或建立本機 SQLite。新舊快取混用會被 SHA-256 及筆數檢查擋下。
 4. 瀏覽器取得相同的三區店家資料，在本機建立[分層地名索引](localities.mjs)並計算推薦，不按定位下載分區。每筆搜尋、距離計算與重新排名都在頁面中處理。只保存使用者主動收藏的店家 ID。外部圖磚、分享與評價入口的資料界線見[安全說明](SECURITY.md)。
@@ -85,6 +88,7 @@ python -m unittest discover -s tools/osm
 
 ## 授權
 
+- © Overture Maps Foundation · Meta，[Places](https://docs.overturemaps.org/guides/places/)。[CDLA Permissive 2.0 完整授權](assets/CDLA-Permissive-2.0.txt)。
 - 交通部觀光署（2026），[餐飲 - 觀光資訊資料庫](https://data.gov.tw/dataset/7779)，觀光資料標準 V2.1。資料依[政府資料開放授權條款第 1 版（Open Government Data License）](https://data.gov.tw/license)公開，使用者遵守條款後得利用。已篩選、整理與去重。
 - 店家地圖資料與相關座標 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)，衍生資料庫依 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) 提供。可依各區清單讀取本目錄 data/ 中的壓縮分檔。地圖參照 [OSM 圖磚政策](https://operations.osmfoundation.org/policies/tiles/)、[OpenFreeMap](https://openfreemap.org/)、[OpenMapTiles](https://openmaptiles.org/)。
 - [GeoNames](https://download.geonames.org/export/dump/) cities15000 與 countryInfo 依 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 使用，重排、取代部分城市名稱並簡化欄位。首頁國界為 [Natural Earth](https://www.naturalearthdata.com/) 1:110m 公共領域地理資料的簡化投影。首頁跨國虛線示意探索方向，與兩店實際評分分開。

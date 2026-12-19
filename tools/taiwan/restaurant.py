@@ -63,7 +63,7 @@ UNSUITABLE = re.compile(
     "休閒園區|農場體驗|建材|檜木|農會超市|物流中心|觀光工廠|自行車|洗髮精|保養品|飾品|工作坊"
 )
 FOOD = re.compile(
-    "餐|食|麵|飯|圓|粽|茶|飲|咖啡|珈琲|湯|餅|豆|粉|糖|雞|鴨|鵝|肉|蛋|牛|鍋|糕|芋|菓|餃|煎|冰|酒|醬|鮮|炒|烤|炸|燒|羹|粿|奶|菜|點心|甜|麻糬|仙草|魚|水產|鮑|蝦|烘焙|烘培|包子|麥|米香|糰|羔|排骨|小吃|豆腐|魚丸|肉丸|餛飩|愛玉|廚|海產|香腸|羊肉|蚵|涼麵|壽司|果汁|咖哩|湯圓|蜜餞|蜂蜜|乳酪|咖哩|豬腳|果乾|麻糬|coffee|café|cafe|pizza|bakery|steak|pasta|kitchen|dessert|juice|bar\\b|burger",
+    "米麩|米干|米苔目|魯味|滷味|豬腳|米粉|刈包|割包|腸包|蕎麥|小籠|披薩|司康|蔴荖|蔴粩|早餐|早午餐|私房菜|料理|麻荖|紅龜|沙拉|瑞士捲|肉鬆|拉麵|客家粄|便當|水果|甜甜圈|拿破崙派|餐|食|麵|飯|圓|粽|茶|飲|咖啡|珈琲|湯|餅|豆|粉|糖|雞|鴨|鵝|肉|蛋|牛|鍋|糕|芋|菓|餃|煎|冰|酒|醬|鮮|炒|烤|炸|燒|羹|粿|奶|菜|點心|甜|麻糬|仙草|魚|水產|鮑|蝦|烘焙|烘培|包子|麥|米香|糰|羔|排骨|小吃|豆腐|魚丸|肉丸|餛飩|愛玉|廚|海產|香腸|羊肉|蚵|涼麵|壽司|果汁|咖哩|湯圓|蜜餞|蜂蜜|乳酪|咖哩|豬腳|果乾|麻糬|breakfast|brunch|tea house|patisserie|coffee|café|cafe|pizza|bakery|steak|pasta|kitchen|dessert|juice|bar\\b|burger",
     re.IGNORECASE,
 )
 STOPPED = re.compile(
@@ -191,51 +191,162 @@ def phone(r):
     return ""
 
 
-def hours(raw):
-    """僅接受七天明確列出的時段、每日明示時段或 24 小時。未註明日期的文字保持未知。"""
-    text = plain(raw).replace("–", "-").replace("~", "-").replace("至", "-")
-    if text in ("24小時營業", "每日24小時營業", "24/7", "全天24小時營業"):
-        return "24/7"
+_PERIOD = r"上午|下午|早上|晚上|AM|PM"
+_HM = rf"({_PERIOD})?\s*([0-2]?\d):([0-5]\d)"
+_INTERVAL = re.compile(rf"(?<![\d:]){_HM}\s*-\s*{_HM}(?!\d)")
+_WEEKDAYS = re.compile(r"[一二三四五六日](?:-[一二三四五六日])?")
+_DAYOFF = re.compile("未營業|店休|公休|休息中|休息|休")
+_APPOINTMENT = re.compile(
+    r"預約制(?!卡拉|合菜)|來店用餐採預約|用餐前請先預約|僅接受預約|預約限定|只接受預約"
+)
+_RESTRICTED = re.compile(
+    r"僅開放住客|限住客|不對外營業|會員限定|只限會員|僅供員工|僅接受團體預約|不接散客|不開放散客"
+)
 
-    def span(s):
-        if s in {"休息", "公休", "休息中"}:
-            return "off"
-        parts = []
-        for part in s.split(","):
-            result = re.fullmatch(
-                r"\s*([0-2]?\d):([0-5]\d)\s*-\s*([0-2]?\d):([0-5]\d)\s*", part
-            )
-            if not result:
-                return ""
-            h, m, i, n = map(int, result.groups())
-            if (
-                len(parts) >= 4
-                or h >= 24
-                or i > 24
-                or (i == 24 and n)
-                or (h, m) == (i, n)
-            ):
-                return ""
-            parts.append(f"{h:02}:{m:02}-{i:02}:{n:02}")
-        return ",".join(parts)
 
-    if text.startswith("每日"):
-        value = span(text[2:].removeprefix("開放").strip())
-        return value if value != "off" else ""
-    groups = re.split(r"星期([一二三四五六日]):\s*", text)
-    if len(groups) != 15 or groups[0] or "".join(groups[1::2]) != WEEK:
-        return ""
-    values = [span(part.strip()) for part in groups[2::2]]
-    if not all(values) or set(values) == {"off"}:
-        return ""
+def _clock(marker, hour, minute):
+    h, m = int(hour), int(minute)
+    if marker:
+        if not 1 <= h <= 12:
+            raise ValueError
+        h = h % 12 + 12 * (marker in {"下午", "晚上", "PM"})
+    if h > 24 or h == 24 and m:
+        raise ValueError
+    return h * 60 + m
+
+
+def _days(raw):
+    text = re.sub("每週|週|,|及|:", "", raw)
+    parts = _WEEKDAYS.findall(text)
+    if "".join(parts) != text:
+        raise ValueError
+    days = set()
+    for part in parts:
+        start = WEEK.index(part[0])
+        end = WEEK.index(part[-1])
+        for n in range((end - start) % 7 + 1):
+            d = (start + n) % 7
+            if d in days:
+                raise ValueError
+            days.add(d)
+    if not days:
+        raise ValueError
+    return days
+
+
+def _span(parts):
+    """拒絕重疊、顛倒或疑似漏填下午的時段，保留明確跨夜班。"""
+    if not 1 <= len(parts) <= 4:
+        raise ValueError
+    previous = -1
+    result = []
+    for start, end in parts:
+        if start >= 1440 or start == end or start < previous:
+            raise ValueError
+        if end < start and end != 0 and (start < 17 * 60 or end > 6 * 60):
+            raise ValueError
+        previous = end if end > start else end + 1440
+        result.append(f"{start // 60:02}:{start % 60:02}-{end // 60:02}:{end % 60:02}")
+    return ",".join(result)
+
+
+def _weekly(text):
+    times = []
+
+    def interval(m):
+        a, b, c, d, e, f = m.groups()
+        if bool(a) != bool(d):
+            raise ValueError
+        times.append((_clock(a, b, c), _clock(d, e, f)))
+        return "#"
+
+    text = _INTERVAL.sub(interval, text)
+    if not times or len(times) > 28 or len(re.findall("#", text)) != len(times):
+        raise ValueError
+    # 只消除分隔符號。任何未解析文字（預約、例外日期、售完為止等）使整份週表失效。
+    text = re.sub(r"\s+|[()]", "", text)
+    text = (
+        re.sub(r"^營業時間:?", "", text)
+        .replace("每日開放", "每日")
+        .replace("每天", "每日")
+    )
+    text = text.replace("全年無休", "每日")
+    text = text.replace("無公休日", "每日")
+    text = re.sub(r"^(#+)每日$", r"每日\1", text)
+    text = re.sub(r"[,;/、]+", ",", text).strip(",")
+    text = re.sub(r"(?<=#),(?=#)", "", text)
+    text = _DAYOFF.sub("!", text)
+    cells = re.split("(#+|!)", text)
+    if cells[-1]:
+        raise ValueError
+    daily = None
+    assigned = {}
+    offset = 0
+    for marker, token in zip(cells[:-1:2], cells[1::2], strict=True):
+        marker = marker.strip(",:")
+        if token == "!":
+            value = "off"
+        else:
+            value = _span(times[offset : offset + len(token)])
+            offset += len(token)
+        if marker in {"", "每日"}:
+            if value == "off" or daily is not None:
+                raise ValueError
+            daily = (marker, value)
+            continue
+        for i in _days(marker):
+            if i in assigned:
+                raise ValueError
+            assigned[i] = value
+    if offset != len(times):
+        raise ValueError
+    if daily:
+        marker, value = daily
+        # 沒有標示星期，只能採用明示每日、或「11:00-20:00 週一公休」這類固定週休表。
+        if not assigned:
+            if not marker:
+                raise ValueError
+            return value
+        if set(assigned.values()) != {"off"}:
+            raise ValueError
+        for d in range(7):
+            assigned.setdefault(d, value)
+    if len(assigned) != 7 or set(assigned.values()) == {"off"}:
+        raise ValueError
     result = []
     start = 0
     for i in range(1, 8):
-        if i == 7 or values[i] != values[start]:
+        if i == 7 or assigned[i] != assigned[start]:
             key = DAYS[start] if start == i - 1 else DAYS[start] + "-" + DAYS[i - 1]
-            result.append(key + " " + values[start])
+            result.append(key + " " + assigned[start])
             start = i
     return "; ".join(result)
+
+
+def hours(raw):
+    """完整解析每日或明確週班表，對缺日、重疊、限制服務、未註明日期一律留空。"""
+    text = plain(raw).upper()
+    if text in ("24小時營業", "每日24小時營業", "24/7", "全天24小時營業"):
+        return "24/7"
+    if (
+        not text
+        or len(text) > 750
+        or "#" in text
+        or "!" in text
+        or text.count("(") != text.count(")")
+    ):
+        return ""
+    text = re.sub("星期|周|禮拜", "週", text).replace("週天", "週日")
+    text = re.sub("[–—~〜至到]", "-", text)
+    text = re.sub(
+        r"(?<=[一二三四五六日]):(?=\s*(?:[0-9]|上午|下午|早上|晚上|AM|PM|休|公休))",
+        " ",
+        text,
+    )
+    try:
+        return _weekly(text)
+    except ValueError:
+        return ""
 
 
 def address(r):
@@ -280,6 +391,28 @@ def address(r):
     return city, district, street, full
 
 
+_MEAL_EVIDENCE = re.compile(
+    "蛋糕|牛軋糖|銅鑼燒|煎餃|炒飯|蝦餅|餅乾|鳳梨酥|滷味|咖啡館|咖啡廳|烘焙坊|手搖飲|招牌料理|義大利麵|麵包|甜點|飲品|茶飲|奶茶|客家菜|西餐廳|咖啡店|餐飲業|餐廳|中餐廳|甜品|冰品|肉羹|拉麵|雞排|熱炒|肉圓|早餐|早午餐|小籠包|火鍋"
+)
+
+
+def described_food(r, name, tel):
+    """僅用描述判斷餐飲性質，不匯出原文或把提及的食物當作在售菜單。"""
+    if not tel or re.search(
+        "公司|工廠|飯店|會館|農場|農會|協會|商圈|商場|園區|展覽|博物|展售|莊園|農莊|旅遊|百貨|俱樂部|特產|農園|旅館|酒店|體驗|遊客|民宿|溫泉|活動中心|文化園",
+        name,
+    ):
+        return False
+    text = plain(r.get("Description"))
+    if re.search(
+        r"未設門市|無實體|僅供宅配|僅限網購|僅供團購|參觀工廠|休閒園區|觀光工廠|身體保養",
+        text,
+    ):
+        return False
+    cues = _MEAL_EVIDENCE.findall(text)
+    return len(set(cues)) >= 2 or ("本舖" in name and cues.count("蛋糕") >= 2)
+
+
 def labels(name, codes):
     if re.search(r"咖啡|珈琲|coffee|café|cafe", name, re.IGNORECASE):
         kind = "cafe"
@@ -287,9 +420,15 @@ def labels(name, codes):
         kind = "ice_cream"
     elif re.search("麵包|烘焙|烘培|餅店|餅舖", name) or 102 in codes:
         kind = "bakery"
-    elif re.search("糕點|蛋糕|甜點|豆花|甜湯|麻糬|鳳梨酥", name) or 101 in codes:
+    elif (
+        re.search(
+            "糕點|蛋糕|甜點|司康|拿破崙派|法國點心|蔴荖|蔴粩|豆花|甜湯|麻糬|鳳梨酥",
+            name,
+        )
+        or 101 in codes
+    ):
         kind = "pastry"
-    elif 103 in codes or re.search("茶飲|咖啡|果汁|飲料", name):
+    elif 103 in codes or re.search("茶飲|咖啡|果汁|飲料|茶專門店|茶$", name):
         kind = "beverages"
     elif 104 in codes:
         kind = "alcohol"
@@ -429,6 +568,8 @@ def extract(blob, areas, rows, osm_records, closed_ids, guide, hold=()):
     conflicts = set()
     hold = set(hold)
     incoming = []
+    explicit = set()
+    neighbors = defaultdict(set)
     addresses = defaultdict(set)
     for r in records:
         if (
@@ -498,29 +639,43 @@ def extract(blob, areas, rows, osm_records, closed_ids, guide, hold=()):
         if not region or tuple(region) != (city, district) or not addr:
             missing["address_or_boundary_conflict"] += 1
             continue
+        if _RESTRICTED.search(flags):
+            missing["limited_access"] += 1
+            continue
         codes = r["CuisineClasses"]
         if (
             len(key(name)) < 2
             or tw.norm(name) in tw.DROP
             or name.isdigit()
             or UNSUITABLE.search(name)
-            or (set(codes) <= {115, 116, 254} and not FOOD.search(name))
+            or (
+                set(codes) <= {115, 116, 254}
+                and not FOOD.search(name)
+                and not described_food(r, name, tel)
+            )
             or re.search(
                 "廠$|公司$|農園|渡假|農莊|會館|溫泉|茶廠|民宿|旅館|飯店|酒店|旅店|農場|山莊|莊園|休閒農|旅社|遊樂園|展售|旅遊|市集|商圈|旅遊中心|遊客中心|度假村|市集",
                 name,
             )
             and not re.search(
-                "餐廳|餐坊|咖啡|料理|小吃|茶坊|食堂|簡餐|酒吧|餐館|廚房|烘焙|茶行|茶館|茶舖|茶店|製茶|海鮮|宴會|豆花|冰品|門市",
+                "餐廳|餐坊|咖啡|料理|私房菜|土雞|海產|餅行|小吃|茶坊|食堂|簡餐|酒吧|餐館|廚房|烘焙|茶行|茶館|茶舖|茶店|製茶|海鮮|宴會|豆花|冰品|門市",
                 name,
             )
         ):
             missing["nonfood_or_ambiguous"] += 1
             continue
-        schedule = hours(r["ServiceTimeInfo"])
-        if not tel and not schedule:
+        # 同址異名即使有一筆缺乏聯繫方式或時段不明，也應保留疑義。
+        neighbors[addr].add(key(name))
+        booking = bool(_APPOINTMENT.search(flags))
+        schedule = "" if booking else hours(r["ServiceTimeInfo"])
+        if not tel and (
+            not schedule or not re.search(r"[0-9一二三四五六七八九十]+號", addr)
+        ):
             missing["no_reliable_contact_or_schedule"] += 1
             continue
         kind, cuisine, tags = labels(name, codes)
+        if booking:
+            tags = ["需預約", *tags[:9]]
         p = {
             **base,
             "kind": kind,
@@ -532,10 +687,14 @@ def extract(blob, areas, rows, osm_records, closed_ids, guide, hold=()):
             "checked": snap.date().isoformat(),
             "edited": changed.date().isoformat(),
         }
+        # 優先保留同批次已有電話、逐日或每日明列時段的機關紀錄，避免僅因解析改善而切換識別碼。
+        if schedule and (
+            plain(r["ServiceTimeInfo"]).startswith("每日")
+            or "星期一:" in plain(r["ServiceTimeInfo"])
+            or schedule == "24/7"
+        ):
+            explicit.add(idx)
         incoming.append(p)
-    neighbors = defaultdict(set)
-    for p in incoming:
-        neighbors[p["address"]].add(key(p["name"]))
     ambiguous = set()
     for a, names in neighbors.items():
         if len(names) < 2:
@@ -550,7 +709,7 @@ def extract(blob, areas, rows, osm_records, closed_ids, guide, hold=()):
     places = []
     for p in sorted(
         incoming,
-        key=lambda x: (x["edited"], bool(x["phone"]) + bool(x["hours"]), x["id"]),
+        key=lambda x: (x["edited"], bool(x["phone"]) + (x["id"] in explicit), x["id"]),
         reverse=True,
     ):
         if p["address"] in ambiguous:

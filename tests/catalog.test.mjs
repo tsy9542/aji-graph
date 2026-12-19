@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import {readFileSync, readdirSync} from 'node:fs'
 import {createHash} from 'node:crypto'
 import {gunzipSync, gzipSync} from 'node:zlib'
-import {manifests, loadParts} from '../catalog.mjs'
+import {manifests, loadParts, taiwanCoverage} from '../catalog.mjs'
 import {kinds, reviews, safeLink} from '../engine.mjs'
 import {localTime} from '../hours.mjs'
 
@@ -16,10 +16,13 @@ const scopes = ['tw','jp','world']
 const fields = 'id name lat lon country city district street kind cuisine address hours phone web tags source checked edited'.split(' ')
 const twArchives = {
   Taiwan:'https://download.geofabrik.de/asia/taiwan-latest.osm.pbf',
-  Tourism:'https://media.taiwan.net.tw/XMLReleaseAll_public/v2.0/Zh_tw/Restaurant-json.zip'
+  Tourism:'https://media.taiwan.net.tw/XMLReleaseAll_public/v2.0/Zh_tw/Restaurant-json.zip',
+  Overture:'https://stac.overturemaps.org/catalog.json'
 }
 const tourismPage = 'https://data.gov.tw/dataset/7779'
 const tourismId = /^tw-tour-[a-z0-9]{10}-[a-z0-9]{6}$/
+const overturePage = 'https://docs.overturemaps.org/guides/places/'
+const overtureId = /^tw-ov-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/
 const osmId = /^(?:node|way|relation)\/[1-9]\d{0,18}$/
 const countries = json('countries')
 const guide = json('guide')
@@ -134,7 +137,7 @@ test('逐筆檢查來源、去重、行政區或搜尋半徑、營業時段缺�
   assert.equal(points.size,guide.length)
   for (const m of sets) {
     const {scope,summary} = m
-    // 依各自發布時間的 UTC 日期對照。觀光署和 OSM 的快照不一定同日。
+    // 各來源日期分開查核，Overture 的月版日期不隨其他資料更新而改變。
     const sourceDays = new Map(json(scope+'-sources').sources.map(s=>[s.key,new Date(s.timestamp).toISOString().slice(0,10)]))
     const centers = new Map(m.centers.map(([cc,city,lat,lon])=>[cc+'/'+city,{lat,lon,count:0}]))
     const byDate = {}, byObject = {}, byCountry = {}, bySource = {}
@@ -149,10 +152,11 @@ test('逐筆檢查來源、去重、行政區或搜尋半徑、營業時段缺�
     for (const p of rows) {
       const {id,name,country,lat,lon,checked,edited} = p
       const tourism = tourismId.test(id)
-      if (tourism) {
+      const overture = overtureId.test(id)
+      if (tourism || overture) {
         assert.equal(scope,'tw',id)
         assert.equal(country,'TW',id)
-        assert.equal(p.source,tourismPage,id)
+        assert.equal(p.source,overture ? overturePage : tourismPage,id)
       } else {
         assert.match(id,osmId)
         assert.equal(p.source,'https://www.openstreetmap.org/'+id)
@@ -184,9 +188,13 @@ test('逐筆檢查來源、去重、行政區或搜尋半徑、營業時段缺�
       // 使用產生器相同的局部平面近似，另容許座標四捨五入的 10 公尺誤差。
       const km = 111.2*Math.hypot(lat-center.lat,(lon-center.lon)*Math.cos(center.lat*Math.PI/180))
       if (scope==='tw') {
-        assert.equal(checked,sourceDays.get(tourism?'Tourism':'Taiwan'),id)
+        assert.equal(checked,sourceDays.get(overture?'Overture':tourism?'Tourism':'Taiwan'),id)
         assert.ok(p.district.trim() && km<=250.01,id)
-        if (tourism) {
+        if (overture) {
+          assert.ok(age<=120,id)
+          assert.ok(p.address.trim() && p.phone.trim(),id)
+          assert.equal(p.hours,'',id)
+        } else if (tourism) {
           assert.ok(age<=730,id)
           assert.ok(p.address.trim() && (p.phone.trim() || p.hours.trim()),id)
         } else assert.ok(age<=1825 && (age<=730 || p.phone || p.hours),id)
@@ -202,8 +210,8 @@ test('逐筆檢查來源、去重、行政區或搜尋半徑、營業時段缺�
       if (!p.hours.trim()) unknownHours++
       add(byCountry,country)
       add(byDate,checked)
-      add(byObject,tourism?'tourism':id.split('/')[0])
-      add(bySource,tourism?'Tourism':'OpenStreetMap')
+      add(byObject,overture?'overture':tourism?'tourism':id.split('/')[0])
+      add(bySource,overture?'Overture':tourism?'Tourism':'OpenStreetMap')
     }
     for (const [key,c] of centers) assert.ok(c.count,key)
     assert.equal(summary.unknownHours,unknownHours)
@@ -213,8 +221,19 @@ test('逐筆檢查來源、去重、行政區或搜尋半徑、營業時段缺�
     assert.deepEqual(summary.bySource,bySource)
     assert.equal(bySource.OpenStreetMap,(byObject.node||0)+(byObject.way||0)+(byObject.relation||0))
     if(scope==='tw'){
-      assert.ok(bySource.Tourism>0 && bySource.OpenStreetMap>0,'台灣缺少一類資料來源')
+      assert.ok(bySource.Tourism>0 && bySource.OpenStreetMap>0 && bySource.Overture>0,'台灣缺少一類資料來源')
       assert.equal(byObject.tourism,bySource.Tourism)
+      assert.equal(byObject.overture,bySource.Overture)
+      const held=new Set(json('hold')),states=json('status')
+      const shown=[...rows,...guide].filter(p=>p.country==='TW'&&!held.has(p.id)&&
+        !['temporary','closed','moved'].includes(states[p.id]?.state))
+      const {cities,total,denominator,covered,missing,sparse,unmatched}=taiwanCoverage(shown)
+      assert.equal(cities.size,22)
+      assert.equal(denominator,368)
+      assert.equal(unmatched,0,'台灣行政區名稱有異動，需先核對區界')
+      assert.equal(total,shown.length)
+      assert.equal(covered,new Set(shown.map(p=>p.city+'/'+p.district)).size)
+      t.diagnostic(JSON.stringify({total,covered,denominator,missing,sparse}))
     } else assert.deepEqual(bySource,{OpenStreetMap:rows.length})
     assert.equal(Object.values(bySource).reduce((n,v)=>n+v,0),m.count)
     assert.equal(m.checked,Object.keys(byDate).sort()[0])
@@ -225,21 +244,27 @@ test('逐筆檢查來源、去重、行政區或搜尋半徑、營業時段缺�
   }
 })
 
+// 使用相同的欄位、壓縮格式和校驗方式。錯區測試也提供相符檔名，避免只測到檔名檢查。
+function mockShop(t,sample) {
+  let bytes
+  const done = t.mock.fn()
+  t.mock.method(globalThis,'fetch',async ()=>new Response(bytes))
+  const load = (patch,scope='tw') => {
+    const p = {...sample,...patch}
+    const raw = Buffer.from(JSON.stringify([fields.map(field=>p[field])]))
+    bytes = gzipSync(raw)
+    const part = {file:scope+'-00.bin',count:1,bytes:bytes.length,rawBytes:raw.length,sha256:hash(bytes)}
+    return loadParts([{scope,version:1,fields,count:1,parts:[part]}],done)
+  }
+  return {load,done}
+}
+
 test('觀光署店家必須使用台灣代碼、對應識別碼及精確資料集網址', async t => {
-  const m = json('tw')
   const sample = {id:'tw-tour-a123456789-000001',name:'測試餐館',country:'TW',city:'台北市',
     district:'大安區',street:'信義路',address:'信義路二段',lat:25.04,lon:121.53,web:'',
     kind:'restaurant',cuisine:'',tags:['餐廳'],hours:'11:00-18:00',phone:'',
     source:tourismPage,checked:'2026-12-19',edited:'2026-12-01'}
-  let bytes, completed=0
-  t.mock.method(globalThis,'fetch',async ()=>new Response(bytes))
-  const load = patch => {
-    const p = {...sample,...patch}
-    const raw = Buffer.from(JSON.stringify([m.fields.map(field=>p[field])]))
-    bytes = gzipSync(raw)
-    const part = {file:'tw-00.bin',count:1,bytes:bytes.length,rawBytes:raw.length,sha256:hash(bytes)}
-    return loadParts([{...m,count:1,parts:[part]}],()=>completed++)
-  }
+  const {load,done} = mockShop(t,sample)
   assert.deepEqual(await load({}),[sample])
   const oldest = {edited:'2024-12-19'} // 相隔 730 天，仍在可接受範圍。
   assert.deepEqual(await load(oldest),[{...sample,...oldest}])
@@ -250,7 +275,31 @@ test('觀光署店家必須使用台灣代碼、對應識別碼及精確資料�
     {edited:'2024-12-18'}, {edited:'2026-12-20'}, {edited:''},
     {address:''}, {district:''}, {hours:'',phone:''}
   ]) await assert.rejects(load(patch),JSON.stringify(patch))
-  assert.equal(completed,2)
+  assert.equal(done.mock.callCount(),2)
+})
+
+test('Overture 僅收台灣有效識別碼、完整聯絡資料及月版前 0 至 120 天的資料', async t => {
+  const sample = {id:'tw-ov-abcdef01-1234-5678-9012-012345abcdef',name:'測試餐館',country:'TW',
+    city:'台北市',district:'大安區',street:'永康街',address:'台北市大安區永康街1號',
+    lat:25.033,lon:121.53,web:'',kind:'restaurant',cuisine:'',tags:['餐廳'],hours:'',
+    phone:'+886 2 2345 6789',source:overturePage,checked:'2026-12-16',edited:'2026-12-16'}
+  const {load,done} = mockShop(t,sample)
+  for (const edited of ['2026-12-16','2026-08-18']) {
+    assert.deepEqual(await load({edited}),[{...sample,edited}])
+  }
+  await assert.rejects(load({},'jp'))
+  await assert.rejects(load({},'world'))
+  for (const patch of [
+    {country:'JP'}, {id:[sample.id]}, {id:sample.id.slice(0,-1)}, {id:sample.id.replace('abc','ABC')},
+    {id:sample.id.replace('-1234-','-12345-')}, {id:'node/123'}, {id:'tw-tour-a123456789-000001'},
+    {source:tourismPage}, {source:twArchives.Overture}, {source:overturePage+'?store=1'},
+    {web:'https://example.org'}, {hours:'24/7'}, {address:''}, {district:''}, {phone:''},
+    {district:'  '}, {address:'　'}, {address:['永康街']}, {phone:' '}, {phone:'---'}, {phone:123456},
+    {phone:'02-2345-6789\n'}, {name:' '}, {tags:['']}, {tags:['<test>']},
+    {checked:''}, {checked:'2026-12-16T12:00Z'}, {edited:''}, {edited:'2026-09-31'},
+    {edited:'2026-12-15T00:00Z'}, {edited:'2026-08-17'}, {edited:'2026-12-17'}
+  ]) await assert.rejects(load(patch),JSON.stringify(patch))
+  assert.equal(done.mock.callCount(),2)
 })
 
 test('錯區、版本異常或多餘欄位的清單一律拒絕', async t => {
@@ -297,6 +346,6 @@ test('公開複核資訊僅接受既有選店網址、有效日期與有限狀�
   }
   const ids=json('hold')
   assert.equal(new Set(ids).size,ids.length)
-  for(const id of ids)assert.ok(osmId.test(id)||tourismId.test(id))
+  for(const id of ids)assert.ok(osmId.test(id)||tourismId.test(id)||overtureId.test(id),id)
 })
 

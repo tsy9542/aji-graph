@@ -56,6 +56,13 @@ def tourism(index, **fields):
     return row
 
 
+def overture(index, **fields):
+    row = venue(index, id=f"tw-ov-1234abcd-fedc-4321-9abc-{index:012x}", source=refresh.OVERTURE_DATASET,
+                checked=day(-45), edited=day(-165), phone="+886 2 2000 0000", address="信義路一段1號")
+    row.update(fields)
+    return row
+
+
 class PublicationTests(unittest.TestCase):
     def setUp(self):
         self.root = tempfile.TemporaryDirectory()
@@ -63,8 +70,8 @@ class PublicationTests(unittest.TestCase):
         self.folder = Path(self.root.name)
         self.collector = binary()
 
-    def stage(self, rows, name="stage", previous=None, centers=None, closed=None, hold=None):
-        cmd = ["--scope", "tw", "--collector", str(self.collector), "--out", str(self.folder / name)]
+    def stage(self, rows, name="stage", previous=None, centers=None, closed=None, hold=None, scope="tw"):
+        cmd = ["--scope", scope, "--collector", str(self.collector), "--out", str(self.folder / name)]
         for label, values in [("places", rows), ("centers", centers if centers is not None else [CENTER]),
                               ("closed", closed), ("hold", hold)]:
             if values is not None:
@@ -154,6 +161,98 @@ class PublicationTests(unittest.TestCase):
                 self.stage(rows, previous="base")
         allowed = self.stage(osm + gov[:8], previous="base")
         self.assertEqual(allowed["summary"]["bySource"]["Tourism"], 8)
+
+    def test_monthly_overture_mixed_sources_and_withdrawals(self):
+        existing = [venue(1), tourism(1)]
+        self.stage(existing, "old")
+        places = [overture(i) for i in range(10)]
+        first = self.stage(existing + places, "all", previous="old")
+        self.assertEqual(first["summary"]["bySource"], {"OpenStreetMap": 1, "Tourism": 1, "Overture": 10})
+        self.assertEqual(first["summary"]["byObject"], {"node": 1, "tourism": 1, "overture": 10})
+        self.assertEqual((first["checked"], first["latest"]), (day(-45), day(-1)))
+        published = list(refresh.prior_rows(self.folder / "all", "tw"))
+        self.assertEqual(published, sorted(existing + places, key=lambda x: x["id"]))
+        second = self.stage(existing + places, previous="all", closed=[places[0]["id"]], hold=[places[1]["id"]])
+        self.assertEqual(second["summary"]["removedHeld"], 1)
+        self.assertEqual(second["summary"]["removedClosed"], 1)
+        self.assertEqual(second["summary"]["bySource"]["Overture"], 8)
+        with self.assertRaises(ValueError):
+            refresh.excludes(self.folder / "hold.json")
+        many = [venue(i) for i in range(1, 16)] + [tourism(1)]
+        for subset in ([], places[:7]):
+            with self.assertRaisesRegex(ValueError, "missing|shrank"):
+                self.stage(many + subset, "loss", previous="all")
+
+    def test_reject_invalid_overture_rows_and_inconsistent_releases(self):
+        ref = overture(1)["id"]
+        invalid = [
+            {"id": ref.upper()}, {"id": ref[:-1]}, {"id": ref + "a"}, {"id": ref.replace("abcd", "abcg")},
+            {"country": "JP"}, {"web": "https://example.org"}, {"hours": "24/7"},
+            {"source": refresh.OVERTURE_DATASET + "?x=1"}, {"source": refresh.TOURISM_DATASET},
+            {"phone": ""}, {"address": " "}, {"district": ""}, {"checked": day(-46)},
+            {"checked": day(1), "edited": day()}, {"edited": ""}, {"edited": day(-166)},
+            {"edited": day(-44)}, {"edited": day(-50).replace("-", "")},
+        ]
+        for change in invalid:
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                self.stage([overture(1, **change)])
+        with self.assertRaisesRegex(ValueError, "mixed Overture"):
+            self.stage([overture(1), overture(2, checked=day(-40), edited=day(-80))])
+        for row in [venue(1, source=refresh.OVERTURE_DATASET),
+                    tourism(1, checked=day(-31), edited=day(-60)),
+                    venue(1, checked=day(-31), edited=day(-60))]:
+            with self.assertRaises(ValueError):
+                self.stage([overture(2), row])
+        self.assertEqual(self.stage([overture(1)])["summary"]["bySource"], {"Overture": 1})
+
+    def test_overture_receipt_origin_status_and_attribution(self):
+        rows = [overture(1), overture(2), overture(3), venue(1)]
+        self.stage(rows)
+        output = self.folder / "stage"
+        for scope, center, index in [
+            ("jp", ["JP", "東京", 35.68, 139.76, "Asia/Tokyo", "Tokyo"], 2),
+            ("world", ["FR", "巴黎", 48.86, 2.35, "Europe/Paris", "Paris"], 3),
+        ]:
+            row = venue(index, country=center[0], city=center[1], lat=center[2], lon=center[3])
+            self.stage([row], scope, centers=[center], scope=scope, hold=[rows[0]["id"]])
+            for item in (self.folder / scope).iterdir():
+                item.replace(output / item.name)
+        guide = venue(5, id="tw-guide", source="https://example.org")
+        (output / "guide.json").write_bytes(refresh.encode([guide]))
+        (output / "hold.json").write_bytes(refresh.encode([rows[1]["id"]]))
+        (output / "status.json").write_bytes(refresh.encode({rows[2]["id"]: "closed"}))
+        archive = {"key": "Overture", "url": refresh.OVERTURE_ARCHIVE,
+                   "sha256": "b" * 64, "timestamp": day(-45) + "T00:00:00Z"}
+        digest = snapshot.digest(output / "tw.json")
+        path = output / "tw-sources.json"
+        receipt = {"scope": "tw", "schema": 1, "catalogSha256": digest, "sources": [archive]}
+        path.write_bytes(refresh.encode(receipt))
+        db = self.folder / "test.sqlite"
+        info = snapshot.create(output, self.collector, db)
+        self.assertEqual(info["byScope"], {"tw": 2, "jp": 1, "world": 1, "guide": 1})
+        self.assertEqual(info["excluded"], 2)
+        con = sqlite3.connect(db)
+        try:
+            row = con.execute("SELECT scope,origin,map_edit_date,source_edit_date,operating_status "
+                              "FROM places WHERE id=?", [rows[0]["id"]]).fetchone()
+            self.assertEqual(row, ("tw", "Overture Maps（Meta）", None, day(-165), "請向店家確認"))
+            self.assertEqual(con.execute("SELECT source_key,url,sha256 FROM sources").fetchone(),
+                             ("Overture", refresh.OVERTURE_ARCHIVE, "b" * 64))
+            about = dict(con.execute("SELECT key,value FROM about"))
+            self.assertIn("© Overture Maps Foundation", about["Overture 資料來源"])
+            self.assertIn("https://cdla.dev/permissive-2-0/", about["Overture 資料授權"])
+        finally:
+            con.close()
+        for sources in [[], [archive, archive], [dict(archive, sha256="!")],
+                        [dict(archive, url=refresh.OVERTURE_ARCHIVE + "?x=1")],
+                        [dict(archive, url=refresh.TOURISM_ARCHIVE)],
+                        [dict(archive, timestamp=day(-44) + "T00:00:00Z")]]:
+            path.write_bytes(refresh.encode(dict(receipt, sources=sources)))
+            with self.subTest(sources=sources), self.assertRaises(ValueError):
+                snapshot.gather(output, set())
+        path.unlink()
+        with self.assertRaisesRegex(ValueError, "Overture source receipt"):
+            snapshot.gather(output, set())
 
     def test_tourism_receipt_and_database_origin(self):
         rows = [tourism(1), venue(1)]

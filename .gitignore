@@ -9,3 +9,6 @@ target/
 Restaurant-json.zip
 .ruff_cache/
 .tmp/
+
+*.parquet
+raw/

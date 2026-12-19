@@ -1,8 +1,14 @@
 {
   "schema": 1,
   "scope": "tw",
-  "catalogSha256": "a4ff0dc3e11332fdec7a8f517cab697ab9f88f69196bccb6afba107516faccdc",
+  "catalogSha256": "7b0d64b983eec305800b2e4d5393a8aa932b957a6805f7fccfedec7608c7f758",
   "sources": [
+    {
+      "key": "Overture",
+      "url": "https://stac.overturemaps.org/catalog.json",
+      "timestamp": "2026-12-16T00:00:00Z",
+      "sha256": "d7ac9875f3695d4db9325ec71f9e520c5e2854a7109fa57b826f1620b8e5fa12"
+    },
     {
       "key": "Taiwan",
       "url": "https://download.geofabrik.de/asia/taiwan-latest.osm.pbf",

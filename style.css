@@ -412,3 +412,10 @@ details summary{cursor:pointer;color:var(--teal);padding:10px 0}
  .intro .overline,.intro p{display:none}
  .intro h1{margin-top:2px}
 }
+
+.coverage-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,225px),1fr));column-gap:24px;margin-block:12px 20px}
+.coverage-list button{display:grid;grid-template-columns:auto 1fr 5em;align-items:baseline;gap:.4em;text-align:start;border-bottom:1px solid var(--line);padding:12px 4px;color:var(--teal)}
+.coverage-list button:hover,.coverage-list button:focus-visible{background:var(--page);text-decoration:underline}
+.coverage-list span,.coverage-list small{text-align:end;font-variant-numeric:tabular-nums;color:var(--ink)}
+.coverage-list small{font-size:12px;color:var(--muted)}
+.sheet small{overflow-wrap:anywhere}
