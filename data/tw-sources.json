@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "scope": "tw",
+  "catalogSha256": "a4ff0dc3e11332fdec7a8f517cab697ab9f88f69196bccb6afba107516faccdc",
+  "sources": [
+    {
+      "key": "Taiwan",
+      "url": "https://download.geofabrik.de/asia/taiwan-latest.osm.pbf",
+      "timestamp": "2026-12-18T21:21:19Z",
+      "sha256": "a5c83daa12be00800da8a5ad9dddd005399f7b9748552790ad5251c125e7e0f4"
+    },
+    {
+      "key": "Tourism",
+      "url": "https://media.taiwan.net.tw/XMLReleaseAll_public/v2.0/Zh_tw/Restaurant-json.zip",
+      "timestamp": "2026-12-19T06:30:21Z",
+      "sha256": "bc22a8837ce81c3d1d50db75335d231f9492104aa4321326e38f404bd5e5500f"
+    }
+  ]
+}

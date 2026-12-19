@@ -1,0 +1,331 @@
+{
+  "schema": 1,
+  "scope": "world",
+  "catalogSha256": "c765f759021229a1a484891baf08a35ec026d32e38f3244510f88f513ccd2c9e",
+  "sources": [
+    {
+      "key": "Adelaide",
+      "url": "https://download.bbbike.org/osm/bbbike/Adelaide/Adelaide.osm.pbf",
+      "timestamp": "2026-12-12T00:00:00Z",
+      "sha256": "f60205b7edfda04a18c7fd5ca0a14750f019f4b902c5e5c162189621319b3ec1"
+    },
+    {
+      "key": "Amsterdam",
+      "url": "https://download.bbbike.org/osm/bbbike/Amsterdam/Amsterdam.osm.pbf",
+      "timestamp": "2026-12-12T00:00:00Z",
+      "sha256": "e837313cc1537fb8744c58c508091b2397cfbcd765c0dc0db33618b52a53c78e"
+    },
+    {
+      "key": "Auckland",
+      "url": "https://download.bbbike.org/osm/bbbike/Auckland/Auckland.osm.pbf",
+      "timestamp": "2026-12-12T00:00:00Z",
+      "sha256": "efc5682d25f1cedf633726abdb2a73096499adf055c7f3fcc182afc4973345f4"
+    },
+    {
+      "key": "Baku",
+      "url": "https://download.bbbike.org/osm/bbbike/Baku/Baku.osm.pbf",
+      "timestamp": "2026-12-12T00:00:00Z",
+      "sha256": "36ceca93d20cf3ce862b03ca044b83915546f671b5d02c5992a14c449f46e165"
+    },
+    {
+      "key": "Bangkok",
+      "url": "https://download.bbbike.org/osm/bbbike/Bangkok/Bangkok.osm.pbf",
+      "timestamp": "2026-12-12T00:00:00Z",
+      "sha256": "fbe4679db0596ee12403efc2e15420a554f7da037de8f6a687cefe99e5e1da39"
+    },
+    {
+      "key": "Barcelona",
+      "url": "https://download.bbbike.org/osm/bbbike/Barcelona/Barcelona.osm.pbf",
+      "timestamp": "2026-12-12T00:00:00Z",
+      "sha256": "b2d8546a476cba65389fdb7547c8e2d1f1de87b4c26d8a9c1971ddf3193388f3"
+    },
+    {
+      "key": "Beijing",
+      "url": "https://download.bbbike.org/osm/bbbike/Beijing/Beijing.osm.pbf",
+      "timestamp": "2026-12-12T00:00:00Z",
+      "sha256": "f3736a7aff381a8eec5a5b1ee50f56e18a3e148f5d829fa561b0e7e78d6d5423"
+    },
+    {
+      "key": "Beirut",
+      "url": "https://download.bbbike.org/osm/bbbike/Beirut/Beirut.osm.pbf",
+      "timestamp": "2026-12-12T00:00:00Z",
+      "sha256": "95a18b856c349fdfa4f1830ce66fd868b50fa2dcb924ffa83ca6c87a2a40f99e"
+    },
+    {
+      "key": "Berlin",
+      "url": "https://download.bbbike.org/osm/bbbike/Berlin/Berlin.osm.pbf",
+      "timestamp": "2026-12-12T00:00:00Z",
+      "sha256": "cdd994091eb105ce0745a2cdf33cd302f428d8c6ad19c31c5df39086a7980101"
+    },
+    {
+      "key": "Bogota",
+      "url": "https://download.bbbike.org/osm/bbbike/Bogota/Bogota.osm.pbf",
+      "timestamp": "2026-12-12T00:00:00Z",
+      "sha256": "daa041463d9f1972f61f9dab81b6fecd9e22378eb457a66a8edfecc9dd0c0308"
+    },
+    {
+      "key": "Budapest",
+      "url": "https://download.bbbike.org/osm/bbbike/Budapest/Budapest.osm.pbf",
+      "timestamp": "2026-12-12T00:00:00Z",
+      "sha256": "b545647881a61385a77ebb675b24cbcd7a6bb9c9e1928adbc30c4bb01dec9347"
+    },
+    {
+      "key": "BuenosAires",
+      "url": "https://download.bbbike.org/osm/bbbike/BuenosAires/BuenosAires.osm.pbf",
+      "timestamp": "2026-12-12T00:00:00Z",
+      "sha256": "7248a4b328d73849beae135486969e5f4d40f0531e07b3c6e71d524302b3d7ed"
+    },
+    {
+      "key": "Cairo",
+      "url": "https://download.bbbike.org/osm/bbbike/Cairo/Cairo.osm.pbf",
+      "timestamp": "2026-12-12T00:00:00Z",
+      "sha256": "11d5f6a2844e1f9ad2382a5ca19a8adc04a9b1d791e37fb98b6588b11d3f61df"
+    },
+    {
+      "key": "CapeTown",
+      "url": "https://download.bbbike.org/osm/bbbike/CapeTown/CapeTown.osm.pbf",
+      "timestamp": "2026-12-12T00:00:00Z",
+      "sha256": "708b98fd8736ab58691e773256d6e28e66a258273fb1bfe570fe8a1b97c736e3"
+    },
+    {
+      "key": "Copenhagen",
+      "url": "https://download.bbbike.org/osm/bbbike/Copenhagen/Copenhagen.osm.pbf",
+      "timestamp": "2026-12-12T00:00:00Z",
+      "sha256": "7fdf6d779e0d433b7052a8bc1df00056aabdd34af5b8c112d52a8e833bba241d"
+    },
+    {
+      "key": "Cork",
+      "url": "https://download.bbbike.org/osm/bbbike/Cork/Cork.osm.pbf",
+      "timestamp": "2026-12-12T00:00:00Z",
+      "sha256": "0552c0916ccd4f9e3e10d9f60cdd727bf0f67299fda47d435e24a0130837debd"
+    },
+    {
+      "key": "Cracow",
+      "url": "https://download.bbbike.org/osm/bbbike/Cracow/Cracow.osm.pbf",
+      "timestamp": "2026-12-12T00:00:00Z",
+      "sha256": "261e28ae7919f537323036ce7c4ade6cb13063ac6e96a332cbb1203303239150"
+    },
+    {
+      "key": "Cusco",
+      "url": "https://download.bbbike.org/osm/bbbike/Cusco/Cusco.osm.pbf",
+      "timestamp": "2026-12-12T00:00:00Z",
+      "sha256": "b8fac8e416ec437b54f596b0fe426607cc9d070f212f82b91fcb974a44add460"
+    },
+    {
+      "key": "Edinburgh",
+      "url": "https://download.bbbike.org/osm/bbbike/Edinburgh/Edinburgh.osm.pbf",
+      "timestamp": "2026-12-12T00:00:00Z",
+      "sha256": "368ca64edf64ec9179be481886238dab24cb60560abcf7913630aec9b3002b2f"
+    },
+    {
+      "key": "Halifax",
+      "url": "https://download.bbbike.org/osm/bbbike/Halifax/Halifax.osm.pbf",
+      "timestamp": "2026-12-12T00:00:00Z",
+      "sha256": "fe32f26b8c578834f9c51a0ae402bf80932990a881cd1ef0b543628f9f53b76d"
+    },
+    {
+      "key": "Helsinki",
+      "url": "https://download.bbbike.org/osm/bbbike/Helsinki/Helsinki.osm.pbf",
+      "timestamp": "2026-12-12T00:00:00Z",
+      "sha256": "46686832838e0abf876d372330a4d1f7749d6ccb5930363a22b33e2009f67b09"
+    },
+    {
+      "key": "HongKong",
+      "url": "https://download.geofabrik.de/asia/china/hong-kong/hong-kong-latest.osm.pbf",
+      "timestamp": "2026-12-18T21:21:19Z",
+      "sha256": "63508a57df9841606159aad3f6b894ba1c0251de7f402c4d77d41514a969dc57"
+    },
+    {
+      "key": "Istanbul",
+      "url": "https://download.bbbike.org/osm/bbbike/Istanbul/Istanbul.osm.pbf",
+      "timestamp": "2026-12-12T00:00:00Z",
+      "sha256": "a7b110feb9f0ab10ad42184ac9b6be1a31bde8462b81fdb23dd097ade7b354dd"
+    },
+    {
+      "key": "Kiew",
+      "url": "https://download.bbbike.org/osm/bbbike/Kiew/Kiew.osm.pbf",
+      "timestamp": "2026-12-12T00:00:00Z",
+      "sha256": "2c389533b9851af3a5a9fc1d0b442294b870894001d76d06496af5ea82f6fa2b"
+    },
+    {
+      "key": "LakeGarda",
+      "url": "https://download.bbbike.org/osm/bbbike/LakeGarda/LakeGarda.osm.pbf",
+      "timestamp": "2026-12-12T00:00:00Z",
+      "sha256": "75a830dde6d929fc29e29c5012ec0e5174f5e56b78cb6a83d0477c7cfca1e533"
+    },
+    {
+      "key": "Lisbon",
+      "url": "https://download.bbbike.org/osm/bbbike/Lisbon/Lisbon.osm.pbf",
+      "timestamp": "2026-12-12T00:00:00Z",
+      "sha256": "6469bfe9c64bf8f81c8b83056ccf3da662dd670a5effd0ac05b0156559aed6e6"
+    },
+    {
+      "key": "Ljubljana",
+      "url": "https://download.bbbike.org/osm/bbbike/Ljubljana/Ljubljana.osm.pbf",
+      "timestamp": "2026-12-12T00:00:00Z",
+      "sha256": "fd67e9f221636d792f0434c6bdf767ed6d6e4d3b50d6c96f56244928da8ba1ae"
+    },
+    {
+      "key": "London",
+      "url": "https://download.bbbike.org/osm/bbbike/London/London.osm.pbf",
+      "timestamp": "2026-12-12T00:00:00Z",
+      "sha256": "7f80decd80d5455c18c536ced8d4e0facbb12c71f54f3a2a262a803649c72475"
+    },
+    {
+      "key": "Macau",
+      "url": "https://download.geofabrik.de/asia/china/macau/macau-latest.osm.pbf",
+      "timestamp": "2026-12-18T21:21:19Z",
+      "sha256": "354557008ec307ab816132a75012bc3acc5253416f70d54e9fe35ae8333df4a8"
+    },
+    {
+      "key": "MexicoCity",
+      "url": "https://download.bbbike.org/osm/bbbike/MexicoCity/MexicoCity.osm.pbf",
+      "timestamp": "2026-12-12T00:00:00Z",
+      "sha256": "29e67af6341fb701ee52f3cdf092aed86a4260609dd55947d3f578513767746e"
+    },
+    {
+      "key": "Montevideo",
+      "url": "https://download.bbbike.org/osm/bbbike/Montevideo/Montevideo.osm.pbf",
+      "timestamp": "2026-12-12T00:00:00Z",
+      "sha256": "0d0c3e5c362dc8db2e4ee7ce8adad423f244321e7b55b3daed066ec7d716b695"
+    },
+    {
+      "key": "NewDelhi",
+      "url": "https://download.bbbike.org/osm/bbbike/NewDelhi/NewDelhi.osm.pbf",
+      "timestamp": "2026-12-12T00:00:00Z",
+      "sha256": "3b9f95a2e28e18987cc07d6ca4ac9d7ddb7a85b6a2f941390f499b9a0c92ec1f"
+    },
+    {
+      "key": "NewOrleans",
+      "url": "https://download.bbbike.org/osm/bbbike/NewOrleans/NewOrleans.osm.pbf",
+      "timestamp": "2026-12-12T00:00:00Z",
+      "sha256": "157e8e60ac3317f6cbfce2a3d87e0edd247699d0d0e7ddabe49c6ec7010af581"
+    },
+    {
+      "key": "NewYork",
+      "url": "https://download.bbbike.org/osm/bbbike/NewYork/NewYork.osm.pbf",
+      "timestamp": "2026-12-12T00:00:00Z",
+      "sha256": "d128278787dc1de8f9abfad52d2768b3051c610d1239236b9059a5c18e7ae7f1"
+    },
+    {
+      "key": "Oslo",
+      "url": "https://download.bbbike.org/osm/bbbike/Oslo/Oslo.osm.pbf",
+      "timestamp": "2026-12-12T00:00:00Z",
+      "sha256": "638753cd6ff18f686cea74f874a7b6cca4a933facc4868e5857d7dd97314e080"
+    },
+    {
+      "key": "Paris",
+      "url": "https://download.bbbike.org/osm/bbbike/Paris/Paris.osm.pbf",
+      "timestamp": "2026-12-12T00:00:00Z",
+      "sha256": "92141b9760933e5ee0008a7f0bdc1a8efc9cb061b07512cee9791393e245b7da"
+    },
+    {
+      "key": "PhnomPenh",
+      "url": "https://download.bbbike.org/osm/bbbike/PhnomPenh/PhnomPenh.osm.pbf",
+      "timestamp": "2026-12-12T00:00:00Z",
+      "sha256": "4f7e15aefeba2ebb6a568cfab4a739d8cb5bf23c160c0394f61c07cff1459e10"
+    },
+    {
+      "key": "Prag",
+      "url": "https://download.bbbike.org/osm/bbbike/Prag/Prag.osm.pbf",
+      "timestamp": "2026-12-12T00:00:00Z",
+      "sha256": "1b389f84dcf2a4c435cd8d8fd7c43098ae335afc6205becd1cee8494b804c384"
+    },
+    {
+      "key": "Riga",
+      "url": "https://download.bbbike.org/osm/bbbike/Riga/Riga.osm.pbf",
+      "timestamp": "2026-12-12T00:00:00Z",
+      "sha256": "9f31cbc26aa2cb4ca22d416bd3d3b489ffa795fb777a28e55774015f2d60b417"
+    },
+    {
+      "key": "RiodeJaneiro",
+      "url": "https://download.bbbike.org/osm/bbbike/RiodeJaneiro/RiodeJaneiro.osm.pbf",
+      "timestamp": "2026-12-12T00:00:00Z",
+      "sha256": "66dd93521d598be43bab853b23cd557cabdf82c2487adeb5bdc0ff05ad5ca63a"
+    },
+    {
+      "key": "Saigon",
+      "url": "https://download.bbbike.org/osm/bbbike/Saigon/Saigon.osm.pbf",
+      "timestamp": "2026-12-12T00:00:00Z",
+      "sha256": "6f2fc93145966739bdbdcb8d6ddc277aff1b27e29a6cfc4fac45cb40024c4819"
+    },
+    {
+      "key": "Salzburg",
+      "url": "https://download.bbbike.org/osm/bbbike/Salzburg/Salzburg.osm.pbf",
+      "timestamp": "2026-12-12T00:00:00Z",
+      "sha256": "16549bd9a5660d4b5dbdbbdb153cbc2aaff70e76460980c3fcac64508d184223"
+    },
+    {
+      "key": "Santiago",
+      "url": "https://download.bbbike.org/osm/bbbike/Santiago/Santiago.osm.pbf",
+      "timestamp": "2026-12-12T00:00:00Z",
+      "sha256": "602dde221d8d7fc0042124a2832937982a82d072232c961229a91cffc75480bc"
+    },
+    {
+      "key": "Seoul",
+      "url": "https://download.bbbike.org/osm/bbbike/Seoul/Seoul.osm.pbf",
+      "timestamp": "2026-12-12T00:00:00Z",
+      "sha256": "21a7e527aeca7ceccc4f5da287d2cb5393255d9784e7b63cf41604415ecf2604"
+    },
+    {
+      "key": "Singapore",
+      "url": "https://download.bbbike.org/osm/bbbike/Singapore/Singapore.osm.pbf",
+      "timestamp": "2026-12-12T00:00:00Z",
+      "sha256": "f786a63899e8a2edc3159c8bd452e688d490e92c2c7dae4781e2d291437d8cd5"
+    },
+    {
+      "key": "Sofia",
+      "url": "https://download.bbbike.org/osm/bbbike/Sofia/Sofia.osm.pbf",
+      "timestamp": "2026-12-12T00:00:00Z",
+      "sha256": "1183a579eb18bf28651c72cbc9f2a83b780a389dd13380e9d51991f4a02e3624"
+    },
+    {
+      "key": "Stockholm",
+      "url": "https://download.bbbike.org/osm/bbbike/Stockholm/Stockholm.osm.pbf",
+      "timestamp": "2026-12-12T00:00:00Z",
+      "sha256": "755d672d694016c4fd2599aead17c16aeda16180ab747b2e582665c145ec57eb"
+    },
+    {
+      "key": "Sucre",
+      "url": "https://download.bbbike.org/osm/bbbike/Sucre/Sucre.osm.pbf",
+      "timestamp": "2026-12-12T00:00:00Z",
+      "sha256": "2f1d0a7a45e58b31f344a66a2a33845442e570bc7318b3c872611ea12ce9dbd0"
+    },
+    {
+      "key": "Sydney",
+      "url": "https://download.bbbike.org/osm/bbbike/Sydney/Sydney.osm.pbf",
+      "timestamp": "2026-12-12T00:00:00Z",
+      "sha256": "e3ce8b406a2d15a6158f74c1c9b53b5d6d7a52e067d126a8b0efae592ff99c86"
+    },
+    {
+      "key": "Tallinn",
+      "url": "https://download.bbbike.org/osm/bbbike/Tallinn/Tallinn.osm.pbf",
+      "timestamp": "2026-12-12T00:00:00Z",
+      "sha256": "6c0a56c51273f20dd8bdd93942e7713b8d758b5980189917f0a7d6a5bd15d3da"
+    },
+    {
+      "key": "Turin",
+      "url": "https://download.bbbike.org/osm/bbbike/Turin/Turin.osm.pbf",
+      "timestamp": "2026-12-12T00:00:00Z",
+      "sha256": "da312c15c0f94f2d5ce7a961cd9ae51ddfa2cd11da209e3321ba5d29ac5ef0ee"
+    },
+    {
+      "key": "UlanBator",
+      "url": "https://download.bbbike.org/osm/bbbike/UlanBator/UlanBator.osm.pbf",
+      "timestamp": "2026-12-12T00:00:00Z",
+      "sha256": "72745776401d4aadb1b38c48afe71254f4eb7276ccfaa93a69933c9d0d4d3e64"
+    },
+    {
+      "key": "Zagreb",
+      "url": "https://download.bbbike.org/osm/bbbike/Zagreb/Zagreb.osm.pbf",
+      "timestamp": "2026-12-12T00:00:00Z",
+      "sha256": "638071808b4d0cb5d68f1d1c1c468257e6db115e097b49969f0492c05740066f"
+    },
+    {
+      "key": "Zuerich",
+      "url": "https://download.bbbike.org/osm/bbbike/Zuerich/Zuerich.osm.pbf",
+      "timestamp": "2026-12-12T00:00:00Z",
+      "sha256": "d8711b3b9cafb19100871afa54c6d0b763a114121bbe61fc14ada3a3b33d0f4e"
+    }
+  ]
+}

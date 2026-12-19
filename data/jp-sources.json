@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "scope": "jp",
+  "catalogSha256": "25cae57ec82785d28d6690d430b3dd1613214e9547614d3b1e0d6f0ee96fdbe4",
+  "sources": [
+    {
+      "key": "Chubu",
+      "url": "https://download.geofabrik.de/asia/japan/chubu/chubu-latest.osm.pbf",
+      "timestamp": "2026-12-18T21:21:19Z",
+      "sha256": "557c817dee597dcf3b28d56b54632c07bd9676bbb9cfeedde442bddb616d1211"
+    },
+    {
+      "key": "Hokkaido",
+      "url": "https://download.geofabrik.de/asia/japan/hokkaido/hokkaido-latest.osm.pbf",
+      "timestamp": "2026-12-18T21:21:19Z",
+      "sha256": "c6973fbbbdd359a5aad43166cc34b8b160be02341f091ee678a4122fe25d03ea"
+    },
+    {
+      "key": "Kansai",
+      "url": "https://download.geofabrik.de/asia/japan/kansai/kansai-latest.osm.pbf",
+      "timestamp": "2026-12-18T21:21:19Z",
+      "sha256": "687f0c5ad3449046ed1f416ccc49f13d22da260c17765d1f7a258c8d795b3f5f"
+    },
+    {
+      "key": "Kyushu",
+      "url": "https://download.geofabrik.de/asia/japan/kyushu/kyushu-latest.osm.pbf",
+      "timestamp": "2026-12-18T21:21:19Z",
+      "sha256": "a0884f793145cb3e6bbf9d2fb059b6c19dd9b3029be46caa74633ca5c481b69b"
+    },
+    {
+      "key": "Tohoku",
+      "url": "https://download.geofabrik.de/asia/japan/tohoku/tohoku-latest.osm.pbf",
+      "timestamp": "2026-12-18T21:21:19Z",
+      "sha256": "42247a4acac83ba68e4a78c6dfaec212abaea0e5c6b62ab2e1d0f9bbb97abc9d"
+    },
+    {
+      "key": "Tokyo",
+      "url": "https://download.bbbike.org/osm/bbbike/Tokyo/Tokyo.osm.pbf",
+      "timestamp": "2026-12-12T00:00:00Z",
+      "sha256": "d42d5bfd2bd957789ed8aee883842f8b8078ec368e302e157c8a8df78c390044"
+    }
+  ]
+}
