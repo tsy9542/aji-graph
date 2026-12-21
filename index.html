@@ -5,10 +5,22 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self' https://tiles.openfreemap.org; img-src 'self' data: https://tile.openstreetmap.org; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
-  <title>味旅 AJI｜世界美食地圖</title>
-  <meta name="description" content="選一座城市、一道料理，從喜歡的店連到下一家。探索世界各地的咖啡館、餐館、甜點和街頭小吃，對照店家資料與各地評價。">
-  <meta name="theme-color" content="#faf8f2">
+  <title>味旅 AJI｜世界美食地圖與台灣、日本餐廳探索</title>
+  <meta name="description" content="在台灣、日本與世界各地，依城市、街道或料理找餐廳、咖啡館和小吃。從喜歡的店出發，比較風味與距離，查看地址、營業資訊與評價來源。">
   <link rel="canonical" href="https://tsy9542.github.io/aji-graph/">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="zh_TW">
+  <meta property="og:site_name" content="味旅 AJI">
+  <meta property="og:title" content="味旅 AJI｜世界美食地圖與台灣、日本餐廳探索">
+  <meta property="og:description" content="在台灣、日本與世界各地，依城市、街道或料理找餐廳、咖啡館和小吃。從喜歡的店出發，比較風味與距離，查看地址、營業資訊與評價來源。">
+  <meta property="og:url" content="https://tsy9542.github.io/aji-graph/">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="味旅 AJI｜世界美食地圖與台灣、日本餐廳探索">
+  <meta name="twitter:description" content="在台灣、日本與世界各地，依城市、街道或料理找餐廳、咖啡館和小吃。從喜歡的店出發，比較風味與距離，查看地址、營業資訊與評價來源。">
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebPage","@id":"https://tsy9542.github.io/aji-graph/#webpage","name":"味旅 AJI｜世界美食地圖與台灣、日本餐廳探索","url":"https://tsy9542.github.io/aji-graph/","description":"在台灣、日本與世界各地，依城市、街道或料理找餐廳、咖啡館和小吃。從喜歡的店出發，比較風味與距離，查看地址、營業資訊與評價來源。","inLanguage":"zh-Hant","mainEntity":{"@id":"https://tsy9542.github.io/aji-graph/#app"}},{"@type":"WebApplication","@id":"https://tsy9542.github.io/aji-graph/#app","name":"味旅 AJI","url":"https://tsy9542.github.io/aji-graph/","description":"在台灣、日本與世界各地，依城市、街道或料理找餐廳、咖啡館和小吃。從喜歡的店出發，比較風味與距離，查看地址、營業資訊與評價來源。","applicationCategory":"TravelApplication","operatingSystem":"Web","inLanguage":"zh-Hant","featureList":["地區與料理搜尋","世界美食地圖","風味關聯與雙店比較","店家資訊查詢"],"author":{"@type":"Person","name":"Seren","url":"https://tsy9542.github.io/#about"},"subjectOf":{"@type":"WebPage","url":"https://tsy9542.github.io/projects/aji-graph/"}}]}</script>
+  
+  <meta name="theme-color" content="#faf8f2">
+  
   <link rel="stylesheet" href="assets/leaflet.css">
   <link rel="stylesheet" href="style.css?v=5">
   <link rel="modulepreload" href="catalog.mjs?v=5">
@@ -36,7 +48,7 @@
     <div class="intro">
       <div class="overline"><span></span>WORLD FOOD ATLAS</div>
       <h1>從喜歡的味道，<br>找到<span>下一家。</span></h1>
-      <p>一間愛店，能帶你找到哪些相似的味道？</p>
+      <p>從台灣到日本，用美食地圖找出和愛店口味相近的餐廳。</p>
       <button class="searchbar" data-do="openSearch"><svg aria-hidden="true" class="icon"><use href="assets/icons.svg#search"/></svg>搜尋街道、店名或料理<span><svg aria-hidden="true" class="icon"><use href="assets/icons.svg#arrow-right"/></svg></span></button>
       <div class="quick"><button type="button" class="outline" data-do="zone" data-v=""><svg aria-hidden="true" class="icon"><use href="assets/icons.svg#map-pin"/></svg> 選縣市與街道</button><button type="button" class="outline" data-do="nearby" data-v=""><svg aria-hidden="true" class="icon"><use href="assets/icons.svg#locate-fixed"/></svg> 找我附近</button></div>
       <div class="home-progress" role="status" data-progress>正在載入店家目錄…</div>
@@ -57,7 +69,7 @@
   <noscript>請開啟 JavaScript 以使用互動地圖。</noscript>
   <div id="app" tabindex="-1"></div></main>
   <footer class="frame">
-    <div><a href="#home" class="brand"><b>味旅</b><span>AJI</span></a><button data-do="audit">資料更新紀錄</button><button data-do="help">資料與評價說明</button><a href="https://github.com/tsy9542/aji-graph">GitHub</a><a href="https://tsy9542.github.io/projects/">Seren 的作品集</a></div>
+    <div><a href="#home" class="brand"><b>味旅</b><span>AJI</span></a><button data-do="audit">資料更新紀錄</button><button data-do="help">資料與評價說明</button><a href="https://github.com/tsy9542/aji-graph">GitHub</a><a href="https://tsy9542.github.io/projects/aji-graph/">味旅使用指南</a></div>
     <div>© <a href="https://docs.overturemaps.org/guides/places/">Overture Maps Foundation · Meta</a> · <a href="assets/CDLA-Permissive-2.0.txt">CDLA Permissive 2.0</a></div>
     <div>台灣餐飲資料取自 <a href="https://data.gov.tw/dataset/7779">交通部觀光署（2026）</a>、<a href="https://data.gov.tw/dataset/9400">財政部財政資訊中心（2026）</a> · <a href="https://data.gov.tw/license">政府資料開放授權條款第 1 版</a>，已篩選與整理</div>
     <div>地圖店家與街道 © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a>　地名 <a href="https://www.geonames.org/">GeoNames</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>　國界示意 <a href="https://www.naturalearthdata.com/">Natural Earth</a>　<button data-do="credits">攝影與授權</button></div>
