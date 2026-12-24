@@ -1,5 +1,7 @@
 # 味旅 AJI ｜ 世界美食地圖
 
+[支持這個專案](https://sponsor.madebyseren.com/support?project=aji)
+
 [開啟味旅](https://tsy9542.github.io/aji-graph/) · [找地區](https://tsy9542.github.io/aji-graph/#map) · [試看風味關係](https://tsy9542.github.io/aji-graph/#graph) · [雙店比較](https://tsy9542.github.io/aji-graph/#graph/fr-flore/jp-ginza-kimuraya/taste) · [資料維護](tools/MAINTAIN.md) · [安全設計](SECURITY.md)
 
 從一間喜歡的店出發，沿著共同的餐點、用餐情境或距離找下一站。互動方式延續[餘韻](https://tsy9542.github.io/yoin-graph/)的雙起點、偏好標籤與逐條解釋。
