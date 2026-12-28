@@ -1,43 +1,43 @@
 {
   "schema": 1,
   "scope": "jp",
-  "catalogSha256": "b86c51035ac3874112c939aa830d6601f607bec7d4925fb1a9f51ac8805c7de6",
+  "catalogSha256": "b968e0f1aa28026cdba5b073802766eb9c194796b9caeacfcae6e80660ebbf54",
   "sources": [
     {
       "key": "Chubu",
       "url": "https://download.geofabrik.de/asia/japan/chubu/chubu-latest.osm.pbf",
-      "timestamp": "2026-12-20T21:21:20Z",
-      "sha256": "8545821ca3c4d18942abce3c318477140971a6d94f1daeb2c0c73431cd6a3e5d"
+      "timestamp": "2026-12-27T21:21:36Z",
+      "sha256": "7f23d8fdf4f2c9590eb6045bab49a4da6fa85b4806a87bd0de5d695750f7815e"
     },
     {
       "key": "Hokkaido",
       "url": "https://download.geofabrik.de/asia/japan/hokkaido/hokkaido-latest.osm.pbf",
-      "timestamp": "2026-12-20T21:21:20Z",
-      "sha256": "6a6ce76e96300447cee7da5511163a9ec6a288d4eb8af4c08a5feba5bfe59355"
+      "timestamp": "2026-12-27T21:21:36Z",
+      "sha256": "7fe232bdc40c7188fe982a6258f27bf199a1dbcb5678108a528043cbcfa2016c"
     },
     {
       "key": "Kansai",
       "url": "https://download.geofabrik.de/asia/japan/kansai/kansai-latest.osm.pbf",
-      "timestamp": "2026-12-20T21:21:20Z",
-      "sha256": "42a107a978cb76dcd4b3bd8182b956a44652b8f46f3816665f85f39e9ac8b301"
+      "timestamp": "2026-12-27T21:21:36Z",
+      "sha256": "f7899f3b04a3a66c2f61d9ce1d100966c7b173cf70cdc48e7c2585232c10907c"
     },
     {
       "key": "Kyushu",
       "url": "https://download.geofabrik.de/asia/japan/kyushu/kyushu-latest.osm.pbf",
-      "timestamp": "2026-12-20T21:21:20Z",
-      "sha256": "494fd9275f543d059ac21c156223221336a3d2220bdf7018c0b2dd781c43e1ff"
+      "timestamp": "2026-12-27T21:21:36Z",
+      "sha256": "2ace7627f095c3499b2c9237a736ef143428559bbff7050923cae90860897309"
     },
     {
       "key": "Tohoku",
       "url": "https://download.geofabrik.de/asia/japan/tohoku/tohoku-latest.osm.pbf",
-      "timestamp": "2026-12-20T21:21:20Z",
-      "sha256": "83127bdecf484c1fde90ad07445062d4885ced9a56b444f4f8afd87b1a8ed81a"
+      "timestamp": "2026-12-27T21:21:36Z",
+      "sha256": "5b5c62eb6f1ba76e0bb2510f1915d46ee518e32699c14e4ddc0e01caf6e33f8f"
     },
     {
       "key": "Tokyo",
       "url": "https://download.bbbike.org/osm/bbbike/Tokyo/Tokyo.osm.pbf",
-      "timestamp": "2026-12-19T00:00:00Z",
-      "sha256": "cca4f1abd01cf94fe55c03180047a7ed0117d9fb9b43059bddd52de8163e4f63"
+      "timestamp": "2026-12-26T00:00:00Z",
+      "sha256": "5a15fc1096edc2514ae1a11436d352f5dac137551f62758c98d4540cee546ed5"
     }
   ]
 }
